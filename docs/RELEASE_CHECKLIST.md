@@ -2,8 +2,9 @@
 
 ## Automated
 - [ ] CI green: unit tests and debug APK assembly
-- [ ] Release build configuration reviewed; signing key managed outside repository
-- [ ] APK SHA-256 generated and independently checked
+- [ ] Configure the four PAWNY_RELEASE_* GitHub Actions secrets using a user-owned release keystore
+- [ ] CI signed release APK assembly succeeds
+- [ ] SHA-256 checksum generated and verified for each APK
 - [ ] No credentials, private profiles or keystore material in source/artifacts
 
 ## On-device — target Android 11 / Infinix
@@ -22,4 +23,3 @@
 - [ ] SSH/TLS packet tunnel and tun2socks
 - [ ] Per-app VPN routing and enforceable bandwidth shaping
 - [ ] Throughput benchmark and packet-level leak diagnostics
-- [ ] Signed production APK and published checksum
