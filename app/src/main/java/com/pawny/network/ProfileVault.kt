@@ -20,7 +20,7 @@ class ProfileVault(private val directory: File) {
     private var selected: String? = null
     private var loaded = false
     private val maxProfile = 256 * 1024
-    private val maxVault = 5 * 1024 * 1024
+    private val maxVault = 6 * 1024 * 1024
     private val maxCount = 20
     private val magic = 0x50574E31
 
