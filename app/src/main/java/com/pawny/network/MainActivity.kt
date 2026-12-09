@@ -1,0 +1,284 @@
+package com.pawny.network
+
+import android.Manifest
+import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.net.VpnService
+import android.os.Bundle
+import android.provider.Settings
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.wireguard.android.backend.Tunnel
+import com.wireguard.config.Config
+import java.io.ByteArrayInputStream
+import java.util.concurrent.Executors
+
+class MainActivity : ComponentActivity() {
+    private val worker = Executors.newSingleThreadExecutor()
+    private lateinit var status: TextView
+    private lateinit var vpnStatus: TextView
+    private lateinit var store: EncryptedProfileStore
+    private lateinit var engine: WireGuardEngine
+    private lateinit var gaming: GamingModeController
+    private val bg = Color.rgb(8,14,27)
+    private val panel = Color.rgb(17,27,46)
+    private val accent = Color.rgb(64,220,207)
+    private val white = Color.rgb(239,246,255)
+    private val muted = Color.rgb(151,169,194)
+    private val good = Color.rgb(91,224,164)
+
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) worker.execute {
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        total += n
+                        require(total <= 256 * 1024) { "Profile exceeds 256 KiB" }
+                        output.write(buffer, 0, n)
+                    }
+                    output.toByteArray()
+                } ?: error("Unable to read selected profile")
+                require(bytes.isNotEmpty()) { "Selected profile is empty" }
+                Config.parse(ByteArrayInputStream(bytes))
+                store.save(bytes)
+                show("WireGuard profile validated and encrypted locally.")
+                showVpnState()
+            } catch (e: Exception) { show("Import failed: ${e.message ?: e.javaClass.simpleName}") }
+        }
+    }
+    private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK) connectTunnel() else show("VPN permission was not granted.")
+    }
+    private val phonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        show(NetworkMonitor.report(this))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        store = EncryptedProfileStore(filesDir)
+        engine = WireGuardEngine(this)
+        gaming = GamingModeController(this)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(18), dp(20), dp(30))
+            setBackgroundColor(bg)
+        }
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        header.addView(TextView(this).apply {
+            text = "♟"; textSize = 31f; gravity = Gravity.CENTER; setTextColor(bg)
+            background = shape(accent,18); layoutParams = LinearLayout.LayoutParams(dp(58),dp(58))
+        })
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14),0,0,0) }
+        brand.addView(txt("PAWNY X NETWORK",21f,white,true))
+        brand.addView(txt("ENGINE 2.3.2  •  VPN / NETWORK / GAMING",10f,muted,true))
+        header.addView(brand)
+        root.addView(header, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(18) })
+
+        val dashboard = card(root)
+        dashboard.addView(txt("NETWORK STATUS",11f,accent,true))
+        status = txt("Checking your connection…",14f,white,false).apply { setPadding(0,dp(10),0,dp(10)) }
+        dashboard.addView(status)
+        dashboard.addView(btn("Refresh status",accent) { refreshDashboard() })
+
+        val vpn = card(root)
+        vpn.addView(section("SECURE CONNECTION","WireGuard is built into PAWNY"))
+        vpn.addView(btn("Free Nigeria server directory",accent) { showNigeriaProviders() })
+        vpnStatus = txt("No profile imported",13f,muted,false)
+        vpn.addView(vpnStatus)
+        vpn.addView(txt("Import a .conf file from your VPN server provider. You do not need the separate WireGuard app.",12f,muted,false).apply { setPadding(0,dp(8),0,dp(10)) })
+        vpn.addView(btn("Import WireGuard profile",accent) { picker.launch(arrayOf("text/*","application/octet-stream")) })
+        vpn.addView(btn("Connect VPN",good) {
+            val consent = VpnService.prepare(this)
+            if (consent != null) vpnConsent.launch(consent) else connectTunnel()
+        })
+        vpn.addView(btn("Disconnect VPN",Color.rgb(255,125,137)) {
+            worker.execute {
+                runCatching { engine.disconnect() }
+                    .onSuccess { show("VPN disconnected.\n\n" + NetworkMonitor.report(this)); showVpnState() }
+                    .onFailure { show("Disconnect failed: " + it.message) }
+            }
+        })
+
+        val game = card(root)
+        game.addView(section("GAMING MODE","Session controls for your game"))
+        game.addView(txt("No signal boost or lower-ping guarantee is claimed.",12f,muted,false))
+        game.addView(btn("Choose game",accent) { selectGame() })
+        game.addView(btn("Start Gaming Mode",good) { show(gaming.start(this) + "\nSelected game: " + (gaming.selectedLabel ?: "Not selected")) })
+        game.addView(btn("Launch selected game",accent) {
+            val pkg = gaming.selectedPackage
+            if (pkg == null) show("Choose a game first.")
+            else {
+                val launch = packageManager.getLaunchIntentForPackage(pkg)
+                if (launch == null) show("Selected game is no longer installed.")
+                else runCatching { startActivity(launch) }.onFailure { show("Unable to launch game: " + it.message) }
+            }
+        })
+        game.addView(btn("Stop Gaming Mode",Color.rgb(255,184,108)) { show(gaming.stop(this)) })
+        game.addView(btn("Optional: Gaming Do Not Disturb",panel) {
+            if (gaming.hasNotificationPolicyAccess()) show("Notification Policy access is already granted.")
+            else runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                .onFailure { show("Grant Notification Policy access in Android Settings.") }
+        })
+        game.addView(btn("Gaming network check",panel) {
+            worker.execute {
+                show("Testing network reachability…")
+                val r = runCatching { NetworkProbe.run("1.1.1.1",443,5,2500) }
+                show(r.fold({ "GAMING NETWORK CHECK\n\n" + it.asText() + "\n\nTCP reachability only — not game-server ping." }, { "Check failed: " + it.message }))
+            }
+        })
+
+        val tools = card(root)
+        tools.addView(section("NETWORK TOOLS","Diagnostics and device information"))
+        tools.addView(btn("DNS resolution test",accent) {
+            worker.execute {
+                show("Resolving DNS using the device's configured resolver…")
+                val r = runCatching { DnsProbe.run() }
+                show(r.fold({ it.asText() + "\n\n" + NetworkMonitor.report(this) }, { "DNS test failed: " + (it.message ?: it.javaClass.simpleName) }))
+            }
+        })
+        tools.addView(btn("Run network quality test",accent) {
+            worker.execute {
+                show("Running TCP reachability samples…")
+                val r = runCatching { NetworkProbe.run() }
+                show(r.fold({ it.asText() + "\n\n" + NetworkMonitor.report(this) }, { "Probe failed: " + (it.message ?: it.javaClass.simpleName) }))
+            }
+        })
+        tools.addView(btn("SIM and network details",panel) {
+            if (ContextCompat.checkSelfPermission(this,Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED)
+                phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
+            else show(NetworkMonitor.report(this))
+        })
+        tools.addView(btn("Per-app data counters",panel) {
+            worker.execute {
+                val r = runCatching { AppTrafficMonitor.visibleApps(this).take(12) }
+                show(r.fold({ apps ->
+                    if (apps.isEmpty()) "No app counters available."
+                    else buildString {
+                        append("PER-APP TRAFFIC SINCE DEVICE BOOT\nNot carrier billing totals.\n\n")
+                        apps.forEach { a ->
+                            append(a.label).append("\nRX: ").append(a.receivedBytes?.let(AppTrafficMonitor::formatBytes) ?: "Unavailable")
+                            append("   TX: ").append(a.transmittedBytes?.let(AppTrafficMonitor::formatBytes) ?: "Unavailable").append("\n\n")
+                        }
+                    }
+                }, { "Unable to read counters: " + it.message }))
+            }
+        })
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.3.2\nBuilt for Android 8.0+",10f,muted,false).apply {
+            gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
+        })
+        setContentView(ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg); addView(root) })
+        gaming.restoreScreenFlag(this)
+        refreshDashboard()
+    }
+
+    private fun showNigeriaProviders() {
+        val options = arrayOf(
+            "GrokSSH Nigeria — free .conf, 7 days",
+            "VPNmine Lagos — free provider app"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("NIGERIA • STRICT-FREE PROVIDERS")
+            .setItems(options) { _, index ->
+                when (index) {
+                    0 -> {
+                        show("GrokSSH advertises a Nigeria WireGuard profile for 7 days. Create a one-device account, download the complete .conf file, then return here and import it. Availability and renewal are controlled by GrokSSH.")
+                        openExternal("https://grokssh.com/create/wireguard/nigeria/ng-wg-1/")
+                    }
+                    1 -> {
+                        show("VPNmine advertises a free Lagos WireGuard location through its own app. Its public pages do not document exporting a standard .conf for PAWNY, so use its official app rather than assuming its credentials can be imported here.")
+                        openExternal("https://vpnmine.com/locations/nigeria")
+                    }
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+    private fun openExternal(url:String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            .onFailure { show("Unable to open provider page: " + (it.message ?: "No browser available")) }
+    }
+    private fun dp(n:Int) = (n * resources.displayMetrics.density).toInt()
+    private fun shape(color:Int,radius:Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
+    private fun txt(s:String,size:Float,color:Int,bold:Boolean) = TextView(this).apply {
+        text=s; textSize=size; setTextColor(color); includeFontPadding=true
+        if (bold) setTypeface(typeface,Typeface.BOLD)
+    }
+    private fun card(root:LinearLayout) = LinearLayout(this).apply {
+        orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(16),dp(16),dp(12))
+        background=shape(panel,18)
+        layoutParams=LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) }
+    }.also { root.addView(it) }
+    private fun section(title:String,sub:String) = LinearLayout(this).apply {
+        orientation=LinearLayout.VERTICAL
+        addView(txt(title,15f,white,true))
+        addView(txt(sub,11f,muted,false).apply { setPadding(0,dp(3),0,dp(12)) })
+    }
+    private fun btn(s:String,color:Int,action:()->Unit) = Button(this).apply {
+        text=s; textSize=12f; isAllCaps=false; typeface=Typeface.DEFAULT_BOLD
+        setTextColor(if(color==accent || color==good || color==Color.rgb(255,184,108)) bg else white)
+        background=shape(color,12); minHeight=dp(46); stateListAnimator=null
+        layoutParams=LinearLayout.LayoutParams(-1,dp(48)).apply { bottomMargin=dp(8) }
+        setOnClickListener { action() }
+    }
+    private fun selectGame() {
+        val pm=packageManager
+        val launchable=pm.getInstalledApplications(PackageManager.GET_META_DATA)
+            .filter { pm.getLaunchIntentForPackage(it.packageName)!=null && it.packageName!=packageName }
+        val games=launchable.filter { it.category==ApplicationInfo.CATEGORY_GAME }
+        val choices=(games.ifEmpty { launchable }).sortedBy { pm.getApplicationLabel(it).toString().lowercase() }
+        if(choices.isEmpty()) { show("No launchable apps found. Install a game and try again."); return }
+        AlertDialog.Builder(this).setTitle(if(games.isEmpty()) "Select game / app" else "Select game")
+            .setItems(choices.map { pm.getApplicationLabel(it).toString() }.toTypedArray()) { _,i ->
+                val a=choices[i]; gaming.selectGame(a.packageName,pm.getApplicationLabel(a).toString())
+                show("Gaming target selected: " + pm.getApplicationLabel(a))
+            }.setNegativeButton("Cancel",null).show()
+    }
+    private fun connectTunnel() = worker.execute {
+        try {
+            check(store.exists()) { "Import a WireGuard .conf profile first." }
+            engine.connect(store.read())
+            show(if(engine.state()==Tunnel.State.UP)
+                "WireGuard interface is UP. Verify the remote peer handshake and internet traffic before relying on it.\n\n" + NetworkMonitor.report(this)
+            else "The backend did not report an active tunnel.")
+            showVpnState()
+        } catch(e:Exception) { show("Connect failed: " + (e.message ?: e.javaClass.simpleName)) }
+    }
+    private fun showVpnState() = runOnUiThread {
+        vpnStatus.text = if(store.exists()) "Profile imported and encrypted on this device" else "No profile imported"
+    }
+    private fun refreshDashboard() = worker.execute {
+        val state=runCatching { engine.state().name }.getOrDefault("UNKNOWN")
+        val dashboard = buildString {
+            append("VPN: ").append(state)
+            append("\nWireGuard profile: ").append(if (store.exists()) "imported" else "not imported")
+            append("\nGaming Mode: ").append(if (gaming.isActive) "ON" else "OFF")
+            append("\nGame: ").append(gaming.selectedLabel ?: "Not selected")
+            append("\n\n").append(NetworkMonitor.report(this@MainActivity))
+        }
+        show(dashboard)
+        showVpnState()
+    }
+    private fun show(message:String) = runOnUiThread { status.text=message }
+    override fun onResume() { super.onResume(); if(::gaming.isInitialized) gaming.restoreScreenFlag(this) }
+    override fun onDestroy() { worker.shutdown(); super.onDestroy() }
+}
