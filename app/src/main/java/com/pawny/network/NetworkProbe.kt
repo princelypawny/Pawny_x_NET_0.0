@@ -31,6 +31,8 @@ object NetworkProbe {
     fun run(host: String = "1.1.1.1", port: Int = 443, samples: Int = 5, timeoutMs: Int = 2500): ProbeResult {
         require(samples in 1..10) { "Samples must be 1–10" }
         require(port in 1..65535) { "Invalid TCP port" }
+        require(timeoutMs in 100..15_000) { "Timeout must be 100–15000 ms" }
+        require(host.isNotBlank() && host.length <= 253 && host.none { it.isWhitespace() }) { "Invalid probe host" }
         val timings = mutableListOf<Long>()
         repeat(samples) {
             val socket = Socket()
@@ -39,7 +41,7 @@ object NetworkProbe {
                 socket.connect(InetSocketAddress(host, port), timeoutMs)
                 timings += (System.nanoTime() - start) / 1_000_000
             } catch (_: Exception) {
-                // A failed TCP probe is recorded as loss; it does not imply the whole network is offline.
+                // A failed TCP sample is counted; it does not imply the whole network is offline.
             } finally {
                 runCatching { socket.close() }
             }
