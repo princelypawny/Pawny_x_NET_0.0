@@ -21,7 +21,7 @@ object AppTrafficMonitor {
         return pm.getInstalledApplications(PackageManager.GET_META_DATA)
             .filter { pm.getLaunchIntentForPackage(it.packageName) != null }
             .map { app ->
-                val rx = TrafficStats.getUidRxBytes(app.uid).takeUnless { it == TrafficStats.UNSUPPORTED.toLong().toLong() }
+                val rx = TrafficStats.getUidRxBytes(app.uid).takeUnless { it == TrafficStats.UNSUPPORTED.toLong() }
                 val tx = TrafficStats.getUidTxBytes(app.uid).takeUnless { it == TrafficStats.UNSUPPORTED.toLong() }
                 AppTraffic(
                     label = pm.getApplicationLabel(app).toString(),
