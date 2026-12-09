@@ -3,6 +3,7 @@ package com.pawny.network
 import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.VpnService
@@ -89,7 +90,7 @@ class MainActivity : ComponentActivity() {
         })
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14),0,0,0) }
         brand.addView(txt("PAWNY X NETWORK",21f,white,true))
-        brand.addView(txt("ENGINE 2.3.1  •  VPN / NETWORK / GAMING",10f,muted,true))
+        brand.addView(txt("ENGINE 2.3.2  •  VPN / NETWORK / GAMING",10f,muted,true))
         header.addView(brand)
         root.addView(header, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(18) })
 
@@ -101,6 +102,7 @@ class MainActivity : ComponentActivity() {
 
         val vpn = card(root)
         vpn.addView(section("SECURE CONNECTION","WireGuard is built into PAWNY"))
+        vpn.addView(btn("Free Nigeria server directory",accent) { showNigeriaProviders() })
         vpnStatus = txt("No profile imported",13f,muted,false)
         vpn.addView(vpnStatus)
         vpn.addView(txt("Import a .conf file from your VPN server provider. You do not need the separate WireGuard app.",12f,muted,false).apply { setPadding(0,dp(8),0,dp(10)) })
@@ -174,7 +176,7 @@ class MainActivity : ComponentActivity() {
                 }, { "Unable to read counters: " + it.message }))
             }
         })
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.3.1\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.3.2\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         setContentView(ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg); addView(root) })
@@ -182,6 +184,32 @@ class MainActivity : ComponentActivity() {
         refreshDashboard()
     }
 
+    private fun showNigeriaProviders() {
+        val options = arrayOf(
+            "GrokSSH Nigeria — free .conf, 7 days",
+            "VPNmine Lagos — free provider app"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("NIGERIA • STRICT-FREE PROVIDERS")
+            .setItems(options) { _, index ->
+                when (index) {
+                    0 -> {
+                        show("GrokSSH advertises a Nigeria WireGuard profile for 7 days. Create a one-device account, download the complete .conf file, then return here and import it. Availability and renewal are controlled by GrokSSH.")
+                        openExternal("https://grokssh.com/create/wireguard/nigeria/ng-wg-1/")
+                    }
+                    1 -> {
+                        show("VPNmine advertises a free Lagos WireGuard location through its own app. Its public pages do not document exporting a standard .conf for PAWNY, so use its official app rather than assuming its credentials can be imported here.")
+                        openExternal("https://vpnmine.com/locations/nigeria")
+                    }
+                }
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
+    private fun openExternal(url:String) {
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            .onFailure { show("Unable to open provider page: " + (it.message ?: "No browser available")) }
+    }
     private fun dp(n:Int) = (n * resources.displayMetrics.density).toInt()
     private fun shape(color:Int,radius:Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun txt(s:String,size:Float,color:Int,bold:Boolean) = TextView(this).apply {

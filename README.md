@@ -36,3 +36,12 @@ This app does not create free internet, bypass data-plan billing, forge carrier 
 Gaming Mode does not promise ping reduction or game performance boosts. It uses only user-authorized Android controls and diagnostics.
 
 Do not use an untrusted VPN profile. The gateway operator can observe traffic metadata and traffic not protected by end-to-end encryption.
+
+
+## Nigeria-first free provider directory (2.3.2)
+
+The app includes a provider directory for two publicly advertised Nigerian options:
+- **GrokSSH Nigeria**: advertises a free, downloadable WireGuard .conf account valid for 7 days. Import the generated file into PAWNY. Accounts are single-device and availability is provider-controlled.
+- **VPNmine Lagos**: advertises a free Lagos WireGuard location through its own app. Its public documentation does not establish a standard configuration export path for third-party clients, so PAWNY links to the provider rather than pretending it can import VPNmine credentials.
+
+Provider terms, availability, privacy practices and server status can change. These are independent third-party services, not PAWNY-operated infrastructure. A free VPN does not mean free mobile data; normal carrier data charges may still apply. Never share a WireGuard private key or reuse a one-device profile across devices.
