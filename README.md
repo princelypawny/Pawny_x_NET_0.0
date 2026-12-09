@@ -11,7 +11,17 @@ Requires JDK 17 and Android SDK 35:
     gradle :app:testDebugUnitTest
     gradle :app:assembleDebug
 
-GitHub Actions runs unit tests and assembles a debug APK artifact. A debug APK is not a signed production release.
+GitHub Actions runs unit tests, assembles a debug APK, and publishes SHA-256 checksums. When release signing secrets are configured, it also assembles and publishes a signed release APK.
+
+## Configure production signing (one-time)
+Create and securely retain your own Android release keystore. Do not commit it to this repository and do not share it in chat. Add these four GitHub Actions repository secrets under Settings → Secrets and variables → Actions:
+
+- `PAWNY_RELEASE_KEYSTORE_BASE64`: Base64-encoded keystore file
+- `PAWNY_RELEASE_STORE_PASSWORD`: keystore password
+- `PAWNY_RELEASE_KEY_ALIAS`: key alias
+- `PAWNY_RELEASE_KEY_PASSWORD`: key password
+
+The workflow decodes the keystore only into the temporary GitHub Actions runner, builds the signed release APK, then removes the runner after the job. If the secrets are absent, tests and debug builds still run; signed release assembly is explicitly skipped. Never use a debug key for a public production release. Back up the keystore and passwords securely: losing them can prevent future updates under the same app identity.
 
 ## Current features
 - WireGuard userspace VPN backend (requires a valid profile and reachable compatible server).
