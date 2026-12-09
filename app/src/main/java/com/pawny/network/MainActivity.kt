@@ -173,10 +173,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun importProfile(uri: Uri) {
+        val existingCount = runCatching { vault.names().size }.getOrElse {
+            show("Profile vault unavailable: ${it.message ?: it.javaClass.simpleName}")
+            return
+        }
         val nameField = EditText(this).apply {
             hint = "Profile name (e.g. Nigeria WG)"
             setSingleLine(true)
-            setText("Profile ${(vault.names().size + 1).coerceAtMost(20)}")
+            setText("Profile ${(existingCount + 1).coerceAtMost(20)}")
         }
         AlertDialog.Builder(this)
             .setTitle("SAVE WIREGUARD PROFILE")
@@ -201,10 +205,10 @@ class MainActivity : ComponentActivity() {
                         require(bytes.isNotEmpty()) { "Selected profile is empty" }
                         Config.parse(ByteArrayInputStream(bytes))
                         vault.save(profileName, bytes)
-                        show("PROFILE SAVED\\n\\n${profileName}\\nValidated and encrypted in Android Keystore-backed storage.")
+                        show("PROFILE SAVED\n\n${profileName}\nValidated and encrypted in Android Keystore-backed storage.")
                         showVpnState()
                     } catch (e: Exception) {
-                        show("IMPORT FAILED\\n\\n${e.message ?: e.javaClass.simpleName}")
+                        show("IMPORT FAILED\n\n${e.message ?: e.javaClass.simpleName}")
                     }
                 }
             }
@@ -213,7 +217,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun manageProfiles() {
-        val names = vault.names()
+        val names = runCatching { vault.names() }.getOrElse {
+            show("Profile vault unavailable: ${it.message ?: it.javaClass.simpleName}")
+            return
+        }
         if (names.isEmpty()) {
             show("No saved profiles. Import a WireGuard .conf file first.")
             return
@@ -224,7 +231,7 @@ class MainActivity : ComponentActivity() {
             .setSingleChoiceItems(names.toTypedArray(), names.indexOf(active)) { dialog, index ->
                 val selected = names[index]
                 runCatching { vault.select(selected) }
-                    .onSuccess { showVpnState(); show("ACTIVE PROFILE\\n\\n${selected}\\nReady to connect.") }
+                    .onSuccess { showVpnState(); show("ACTIVE PROFILE\n\n${selected}\nReady to connect.") }
                     .onFailure { show("Unable to select profile: ${it.message}") }
                 dialog.dismiss()
             }
