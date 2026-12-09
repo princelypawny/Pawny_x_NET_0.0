@@ -16,7 +16,9 @@
 
     <application
         android:allowBackup="false"
-        android:label="PAWNY X NETWORK"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
