@@ -2,6 +2,7 @@ package com.pawny.network
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NetworkProbeTest {
@@ -13,7 +14,7 @@ class NetworkProbeTest {
 
     @Test fun probeResultFormatsItsLimitations() {
         val text = ProbeResult("1.1.1.1:443", 2, 2, 10, 12, 14, 4, 0).asText()
-        assert(text.contains("TCP reachability probe"))
-        assert(text.contains("Jitter"))
+        assertTrue(text.contains("TCP reachability probe"))
+        assertTrue(text.contains("Jitter"))
     }
 }

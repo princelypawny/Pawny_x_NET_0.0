@@ -33,7 +33,7 @@ object CustomTunnelProfileValidator {
             }
         }
         if (profile.httpProxyHost != null || profile.httpProxyPort != null) {
-            require(!profile.httpProxyHost.isNullOrBlank() && profile.httpProxyPort in 1..65535) {
+            require(!profile.httpProxyHost.isNullOrBlank() && profile.httpProxyPort != null && profile.httpProxyPort in 1..65535) {
                 "Proxy host and valid proxy port must be supplied together"
             }
         }
