@@ -235,10 +235,10 @@ class MainActivity : ComponentActivity() {
         val state=runCatching { engine.state().name }.getOrDefault("UNKNOWN")
         val dashboard = buildString {
             append("VPN: ").append(state)
-            append("\\nWireGuard profile: ").append(if (store.exists()) "imported" else "not imported")
-            append("\\nGaming Mode: ").append(if (gaming.isActive) "ON" else "OFF")
-            append("\\nGame: ").append(gaming.selectedLabel ?: "Not selected")
-            append("\\n\\n").append(NetworkMonitor.report(this@MainActivity))
+            append("\nWireGuard profile: ").append(if (store.exists()) "imported" else "not imported")
+            append("\nGaming Mode: ").append(if (gaming.isActive) "ON" else "OFF")
+            append("\nGame: ").append(gaming.selectedLabel ?: "Not selected")
+            append("\n\n").append(NetworkMonitor.report(this@MainActivity))
         }
         show(dashboard)
         showVpnState()
