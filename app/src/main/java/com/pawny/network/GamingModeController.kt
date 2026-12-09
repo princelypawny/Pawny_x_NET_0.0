@@ -28,13 +28,24 @@ class GamingModeController(context: Context) {
         runCatching { notifications.isNotificationPolicyAccessGranted }.getOrDefault(false)
 
     @Synchronized
+    private fun restorePendingDnd(): Boolean {
+        if (!prefs.getBoolean(KEY_DND_CHANGED, false)) return true
+        if (!hasNotificationPolicyAccess()) return false
+        val previous = prefs.getInt(KEY_PREVIOUS_FILTER, NotificationManager.INTERRUPTION_FILTER_ALL)
+        val restored = runCatching { notifications.setInterruptionFilter(previous) }.isSuccess
+        if (restored) {
+            prefs.edit().putBoolean(KEY_DND_CHANGED, false).remove(KEY_PREVIOUS_FILTER).apply()
+        }
+        return restored
+    }
+
+    @Synchronized
     fun start(activity: Activity): String {
         if (!isActive) {
+            restorePendingDnd()
             prefs.edit()
                 .putBoolean(KEY_ACTIVE, true)
                 .putLong(KEY_STARTED_AT, System.currentTimeMillis())
-                .putBoolean(KEY_DND_CHANGED, false)
-                .remove(KEY_PREVIOUS_FILTER)
                 .apply()
         }
         activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -42,47 +53,35 @@ class GamingModeController(context: Context) {
         if (!hasNotificationPolicyAccess()) {
             return "Gaming Mode ON • screen kept awake. Grant Notification Policy access to enable optional Priority Do Not Disturb."
         }
-
-        // Capture the user's current setting immediately before the first successful change,
-        // including when access is granted after Gaming Mode was already started.
-        if (!prefs.getBoolean(KEY_DND_CHANGED, false)) {
-            val previous = runCatching { notifications.currentInterruptionFilter }.getOrNull()
-            if (previous != null) {
-                val changed = runCatching {
-                    notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
-                }.isSuccess
-                if (changed) {
-                    prefs.edit()
-                        .putInt(KEY_PREVIOUS_FILTER, previous)
-                        .putBoolean(KEY_DND_CHANGED, true)
-                        .apply()
-                    return "Gaming Mode ON • screen kept awake • Priority Do Not Disturb enabled."
-                }
-            }
-            return "Gaming Mode ON • screen kept awake. Android did not allow the DND change."
+        if (prefs.getBoolean(KEY_DND_CHANGED, false)) {
+            return "Gaming Mode ON • screen kept awake. Previous DND setting is awaiting restoration; no new DND change was made."
         }
-        return "Gaming Mode ON • screen kept awake • Priority Do Not Disturb remains enabled."
+
+        val previous = runCatching { notifications.currentInterruptionFilter }.getOrNull()
+            ?: return "Gaming Mode ON • screen kept awake. Android did not provide the current DND setting."
+        val changed = runCatching {
+            notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+        }.isSuccess
+        if (changed) {
+            prefs.edit()
+                .putInt(KEY_PREVIOUS_FILTER, previous)
+                .putBoolean(KEY_DND_CHANGED, true)
+                .apply()
+            return "Gaming Mode ON • screen kept awake • Priority Do Not Disturb enabled."
+        }
+        return "Gaming Mode ON • screen kept awake. Android did not allow the DND change."
     }
 
     @Synchronized
     fun stop(activity: Activity): String {
         activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val hadChangedDnd = prefs.getBoolean(KEY_DND_CHANGED, false)
-        var restored = false
-        if (hadChangedDnd && hasNotificationPolicyAccess()) {
-            val previous = prefs.getInt(KEY_PREVIOUS_FILTER, NotificationManager.INTERRUPTION_FILTER_ALL)
-            restored = runCatching { notifications.setInterruptionFilter(previous) }.isSuccess
-        }
-        prefs.edit()
-            .putBoolean(KEY_ACTIVE, false)
-            .putBoolean(KEY_DND_CHANGED, false)
-            .remove(KEY_STARTED_AT)
-            .remove(KEY_PREVIOUS_FILTER)
-            .apply()
-        return if (!hadChangedDnd || restored) {
+        val hadPendingDnd = prefs.getBoolean(KEY_DND_CHANGED, false)
+        val restored = restorePendingDnd()
+        prefs.edit().putBoolean(KEY_ACTIVE, false).remove(KEY_STARTED_AT).apply()
+        return if (!hadPendingDnd || restored) {
             "Gaming Mode OFF • previous Do Not Disturb setting restored where Android allowed it."
         } else {
-            "Gaming Mode OFF • Android did not allow the previous Do Not Disturb setting to be restored."
+            "Gaming Mode OFF • DND restoration is pending. Grant Notification Policy access and press Stop again to restore it."
         }
     }
 

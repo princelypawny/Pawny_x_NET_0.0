@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ScrollView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -179,7 +180,10 @@ class MainActivity : ComponentActivity() {
         }
         add("Refresh dashboard") { refreshDashboard() }
 
-        setContentView(root)
+        setContentView(ScrollView(this).apply {
+            isFillViewport = true
+            addView(root)
+        })
         gaming.restoreScreenFlag(this)
         refreshDashboard()
     }

@@ -2,8 +2,9 @@ package com.pawny.network
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.util.AtomicFile
+import java.io.ByteArrayOutputStream
 import java.io.File
-import java.nio.ByteBuffer
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -14,10 +15,12 @@ import javax.crypto.spec.GCMParameterSpec
 class EncryptedProfileStore(private val directory: File) {
     private val alias = "pawny.network.profile.v1"
     private val file = File(directory, "active-profile.bin")
+    private val atomicFile = AtomicFile(file)
     private val maxPlaintextBytes = 256 * 1024
-    private val maxIvBytes = 16
     private val minIvBytes = 12
+    private val maxIvBytes = 16
     private val tagBytes = 16
+    private val maxFileBytes = 4 + maxIvBytes + maxPlaintextBytes + tagBytes
 
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -47,50 +50,59 @@ class EncryptedProfileStore(private val directory: File) {
             init(Cipher.ENCRYPT_MODE, key())
         }
         val encrypted = cipher.doFinal(plain)
-        val payload = ByteBuffer.allocate(4 + cipher.iv.size + encrypted.size)
+        val payload = java.nio.ByteBuffer.allocate(4 + cipher.iv.size + encrypted.size)
             .putInt(cipher.iv.size)
             .put(cipher.iv)
             .put(encrypted)
             .array()
 
-        val temporary = File(directory, "${file.name}.tmp")
+        val output = atomicFile.startWrite()
         try {
-            temporary.outputStream().use { stream ->
-                stream.write(payload)
-                stream.fd.sync()
-            }
-            if (!temporary.renameTo(file)) {
-                // Some filesystems do not replace an existing destination on rename.
-                if (file.exists() && !file.delete()) error("Unable to replace old profile")
-                if (!temporary.renameTo(file)) error("Unable to commit encrypted profile")
-            }
-        } finally {
-            if (temporary.exists()) temporary.delete()
+            output.write(payload)
+            atomicFile.finishWrite(output)
+        } catch (error: Exception) {
+            atomicFile.failWrite(output)
+            throw error
         }
     }
 
     @Synchronized
     fun read(): ByteArray {
-        require(file.isFile) { "No encrypted profile has been imported" }
-        val maxFileBytes = 4 + maxIvBytes + maxPlaintextBytes + tagBytes
-        require(file.length() in (4L + minIvBytes + tagBytes)..maxFileBytes.toLong()) {
+        require(file.isFile || File(file.path + ".bak").isFile) {
+            "No encrypted profile has been imported"
+        }
+        val raw = atomicFile.openRead().use { input ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                require(output.size() + count <= maxFileBytes) {
+                    "Encrypted profile file is too large"
+                }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        }
+        require(raw.size in (4 + minIvBytes + tagBytes)..maxFileBytes) {
             "Encrypted profile file has an invalid size"
         }
-        val raw = file.readBytes()
-        val input = ByteBuffer.wrap(raw)
-        require(input.remaining() >= 4) { "Invalid encrypted profile header" }
+        val input = java.nio.ByteBuffer.wrap(raw)
         val ivSize = input.int
-        require(ivSize in minIvBytes..maxIvBytes && input.remaining() > ivSize + tagBytes - 1) {
+        require(ivSize in minIvBytes..maxIvBytes && input.remaining() >= ivSize + tagBytes) {
             "Invalid encrypted profile"
         }
         val iv = ByteArray(ivSize).also(input::get)
         val ciphertext = ByteArray(input.remaining()).also(input::get)
-        require(ciphertext.size <= maxPlaintextBytes + tagBytes) { "Encrypted profile is too large" }
         return Cipher.getInstance("AES/GCM/NoPadding").run {
             init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
             doFinal(ciphertext)
-        }.also { require(it.isNotEmpty() && it.size <= maxPlaintextBytes) { "Decrypted profile size is invalid" } }
+        }.also {
+            require(it.isNotEmpty() && it.size <= maxPlaintextBytes) {
+                "Decrypted profile size is invalid"
+            }
+        }
     }
 
-    fun exists(): Boolean = file.isFile
+    fun exists(): Boolean = file.isFile || File(file.path + ".bak").isFile
 }
