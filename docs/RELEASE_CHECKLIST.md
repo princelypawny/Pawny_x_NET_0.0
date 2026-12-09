@@ -1,12 +1,13 @@
 # Release checklist
 - [ ] CI green: unit tests and APK assembly
-- [ ] WireGuard backend permission and lifecycle integration verified
-- [ ] Profile import/export and encrypted storage verified
+- [ ] WireGuard backend start/stop and handshake verified on device
+- [ ] Profile import, encrypted persistence, decrypt and key-loss recovery verified
 - [ ] Full and split/per-app tunnel verified
-- [ ] IPv4 and IPv6 routes verified
-- [ ] DNS routing and leak tests verified
-- [ ] Wi-Fi/mobile handover and reconnect verified
+- [ ] IPv4 and IPv6 routes and DNS leak tests verified
+- [ ] Wi-Fi/mobile and dual-SIM handover verified
+- [ ] Latency, jitter, packet loss, DNS and throughput probes measured
+- [ ] Low-data accounting/shaping verified
+- [ ] Independent non-WireGuard adapter implemented and tested against a compatible server
 - [ ] Reboot, force-stop, crash and permission-revoke recovery verified
-- [ ] Android 11 target-device background/battery behavior verified
 - [ ] Termux companion tested on-device
 - [ ] Signed release build and SHA-256 published
