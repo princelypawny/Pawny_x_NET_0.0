@@ -30,9 +30,20 @@ class MainActivity : ComponentActivity() {
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) worker.execute {
             try {
-                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: error("Unable to read selected profile")
-                require(bytes.size <= 256 * 1024) { "Profile exceeds 256 KiB" }
+                val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 256 * 1024) { "Profile exceeds 256 KiB" }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                } ?: error("Unable to read selected profile")
+                require(bytes.isNotEmpty()) { "Selected profile is empty" }
                 Config.parse(ByteArrayInputStream(bytes))
                 store.save(bytes)
                 show("WireGuard profile validated and encrypted locally.\n\n${NetworkMonitor.report(this)}")
@@ -44,6 +55,10 @@ class MainActivity : ComponentActivity() {
 
     private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) connectTunnel() else show("VPN permission not granted.")
+    }
+
+    private val phonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        show(NetworkMonitor.report(this))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -136,7 +151,7 @@ class MainActivity : ComponentActivity() {
         }
         add("SIM and network information") {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(arrayOf(Manifest.permission.READ_PHONE_STATE), REQUEST_PHONE)
+                phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
             } else {
                 show(NetworkMonitor.report(this))
             }
@@ -217,12 +232,6 @@ class MainActivity : ComponentActivity() {
         show("VPN backend state: $tunnelState\n$profile\nGaming Mode: $mode\nSelected game: $game\n\n${NetworkMonitor.report(this)}")
     }
 
-    @Deprecated("Permission result bridge")
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_PHONE) show(NetworkMonitor.report(this))
-    }
-
     private fun show(message: String) = runOnUiThread { status.text = message }
 
     override fun onDestroy() {
@@ -230,7 +239,4 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    companion object {
-        private const val REQUEST_PHONE = 55
-    }
 }
