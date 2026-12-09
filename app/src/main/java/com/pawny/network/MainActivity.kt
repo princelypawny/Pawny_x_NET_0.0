@@ -233,9 +233,14 @@ class MainActivity : ComponentActivity() {
     }
     private fun refreshDashboard() = worker.execute {
         val state=runCatching { engine.state().name }.getOrDefault("UNKNOWN")
-        show("VPN: $state\nWireGuard profile: " + if(store.exists()) "imported" else "not imported" +
-            "\nGaming Mode: " + if(gaming.isActive) "ON" else "OFF" +
-            "\nGame: " + (gaming.selectedLabel ?: "Not selected") + "\n\n" + NetworkMonitor.report(this))
+        val dashboard = buildString {
+            append("VPN: ").append(state)
+            append("\\nWireGuard profile: ").append(if (store.exists()) "imported" else "not imported")
+            append("\\nGaming Mode: ").append(if (gaming.isActive) "ON" else "OFF")
+            append("\\nGame: ").append(gaming.selectedLabel ?: "Not selected")
+            append("\\n\\n").append(NetworkMonitor.report(this@MainActivity))
+        }
+        show(dashboard)
         showVpnState()
     }
     private fun show(message:String) = runOnUiThread { status.text=message }
