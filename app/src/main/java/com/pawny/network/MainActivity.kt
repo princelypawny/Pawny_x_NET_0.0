@@ -317,15 +317,22 @@ class MainActivity : ComponentActivity() {
         } catch(e:Exception) { show("Connect failed: " + (e.message ?: e.javaClass.simpleName)) }
     }
     private fun showVpnState() = runOnUiThread {
-        vpnStatus.text = if(vault.exists()) "ACTIVE  •  ${vault.selectedName()}  •  ${vault.names().size} saved profile(s)  •  encrypted locally" else "NO PROFILE IMPORTED  •  Import a WireGuard .conf file"
+        vpnStatus.text = runCatching {
+            if (vault.exists()) "ACTIVE  •  ${vault.selectedName()}  •  ${vault.names().size} saved profile(s)  •  encrypted locally"
+            else "NO PROFILE IMPORTED  •  Import a WireGuard .conf file"
+        }.getOrElse { "PROFILE VAULT ERROR  •  ${it.message ?: it.javaClass.simpleName}" }
     }
     private fun refreshDashboard() = worker.execute {
         val state=runCatching { engine.state().name }.getOrDefault("UNKNOWN")
+        val profileSummary = runCatching {
+            if (vault.exists()) "${vault.selectedName()} (${vault.names().size} saved)" else "Not imported"
+        }.getOrElse { "Vault unavailable: ${it.message ?: it.javaClass.simpleName}" }
         val dashboard = buildString {
-            append("VPN: ").append(state)
-            append("\nWireGuard profile: ").append(if (vault.exists()) "imported" else "not imported")
-            append("\nGaming Mode: ").append(if (gaming.isActive) "ON" else "OFF")
-            append("\nGame: ").append(gaming.selectedLabel ?: "Not selected")
+            append("CONNECTION HEALTH")
+            append("\nVPN SERVICE      ").append(state)
+            append("\nACTIVE PROFILE   ").append(profileSummary)
+            append("\nGAMING MODE      ").append(if (gaming.isActive) "ON" else "OFF")
+            append("\nSELECTED GAME    ").append(gaming.selectedLabel ?: "Not selected")
             append("\n\n").append(NetworkMonitor.report(this@MainActivity))
         }
         show(dashboard)
