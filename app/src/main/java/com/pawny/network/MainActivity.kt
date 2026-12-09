@@ -14,6 +14,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -29,7 +30,7 @@ class MainActivity : ComponentActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var status: TextView
     private lateinit var vpnStatus: TextView
-    private lateinit var store: EncryptedProfileStore
+    private lateinit var vault: ProfileVault
     private lateinit var engine: WireGuardEngine
     private lateinit var gaming: GamingModeController
     private val bg = Color.rgb(8,14,27)
@@ -40,28 +41,7 @@ class MainActivity : ComponentActivity() {
     private val good = Color.rgb(91,224,164)
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) worker.execute {
-            try {
-                val bytes = contentResolver.openInputStream(uri)?.use { input ->
-                    val output = java.io.ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    var total = 0
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        total += n
-                        require(total <= 256 * 1024) { "Profile exceeds 256 KiB" }
-                        output.write(buffer, 0, n)
-                    }
-                    output.toByteArray()
-                } ?: error("Unable to read selected profile")
-                require(bytes.isNotEmpty()) { "Selected profile is empty" }
-                Config.parse(ByteArrayInputStream(bytes))
-                store.save(bytes)
-                show("WireGuard profile validated and encrypted locally.")
-                showVpnState()
-            } catch (e: Exception) { show("Import failed: ${e.message ?: e.javaClass.simpleName}") }
-        }
+        if (uri != null) importProfile(uri)
     }
     private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) connectTunnel() else show("VPN permission was not granted.")
@@ -74,7 +54,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = bg
         window.navigationBarColor = bg
-        store = EncryptedProfileStore(filesDir)
+        vault = ProfileVault(filesDir)
         engine = WireGuardEngine(this)
         gaming = GamingModeController(this)
 
@@ -90,7 +70,7 @@ class MainActivity : ComponentActivity() {
         })
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14),0,0,0) }
         brand.addView(txt("PAWNY X NETWORK",21f,white,true))
-        brand.addView(txt("ENGINE 2.3.2  •  VPN / NETWORK / GAMING",10f,muted,true))
+        brand.addView(txt("ENGINE 2.3.3  •  VPN / NETWORK / GAMING",10f,muted,true))
         header.addView(brand)
         root.addView(header, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(18) })
 
@@ -107,6 +87,7 @@ class MainActivity : ComponentActivity() {
         vpn.addView(vpnStatus)
         vpn.addView(txt("Import a .conf file from your VPN server provider. You do not need the separate WireGuard app.",12f,muted,false).apply { setPadding(0,dp(8),0,dp(10)) })
         vpn.addView(btn("Import WireGuard profile",accent) { picker.launch(arrayOf("text/*","application/octet-stream")) })
+        vpn.addView(btn("Manage saved profiles",panel) { manageProfiles() })
         vpn.addView(btn("Connect VPN",good) {
             val consent = VpnService.prepare(this)
             if (consent != null) vpnConsent.launch(consent) else connectTunnel()
@@ -183,12 +164,84 @@ class MainActivity : ComponentActivity() {
                 }, { "Unable to read counters: " + it.message }))
             }
         })
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.3.2\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.3.3\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         setContentView(ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg); addView(root) })
         gaming.restoreScreenFlag(this)
         refreshDashboard()
+    }
+
+    private fun importProfile(uri: Uri) {
+        val nameField = EditText(this).apply {
+            hint = "Profile name (e.g. Nigeria WG)"
+            setSingleLine(true)
+            setText("Profile ${(vault.names().size + 1).coerceAtMost(20)}")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("SAVE WIREGUARD PROFILE")
+            .setMessage("The configuration will be validated and encrypted locally.")
+            .setView(nameField)
+            .setPositiveButton("Import") { _, _ ->
+                val profileName = nameField.text.toString().trim()
+                worker.execute {
+                    try {
+                        val bytes = contentResolver.openInputStream(uri)?.use { input ->
+                            val output = java.io.ByteArrayOutputStream()
+                            val buffer = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val n = input.read(buffer); if (n < 0) break
+                                total += n
+                                require(total <= 256 * 1024) { "Profile exceeds 256 KiB" }
+                                output.write(buffer, 0, n)
+                            }
+                            output.toByteArray()
+                        } ?: error("Unable to read selected profile")
+                        require(bytes.isNotEmpty()) { "Selected profile is empty" }
+                        Config.parse(ByteArrayInputStream(bytes))
+                        vault.save(profileName, bytes)
+                        show("PROFILE SAVED\\n\\n${profileName}\\nValidated and encrypted in Android Keystore-backed storage.")
+                        showVpnState()
+                    } catch (e: Exception) {
+                        show("IMPORT FAILED\\n\\n${e.message ?: e.javaClass.simpleName}")
+                    }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun manageProfiles() {
+        val names = vault.names()
+        if (names.isEmpty()) {
+            show("No saved profiles. Import a WireGuard .conf file first.")
+            return
+        }
+        val active = vault.selectedName()
+        AlertDialog.Builder(this)
+            .setTitle("SAVED WIREGUARD PROFILES")
+            .setSingleChoiceItems(names.toTypedArray(), names.indexOf(active)) { dialog, index ->
+                val selected = names[index]
+                runCatching { vault.select(selected) }
+                    .onSuccess { showVpnState(); show("ACTIVE PROFILE\\n\\n${selected}\\nReady to connect.") }
+                    .onFailure { show("Unable to select profile: ${it.message}") }
+                dialog.dismiss()
+            }
+            .setNeutralButton("Delete selected") { _, _ ->
+                val current = vault.selectedName() ?: return@setNeutralButton
+                AlertDialog.Builder(this)
+                    .setTitle("Delete ${current}?")
+                    .setMessage("This permanently removes the encrypted profile from this device.")
+                    .setPositiveButton("Delete") { _, _ ->
+                        runCatching { vault.delete(current) }
+                            .onSuccess { showVpnState(); show("Profile deleted. Active profile: ${vault.selectedName()}") }
+                            .onFailure { show("Delete failed: ${it.message}") }
+                    }
+                    .setNegativeButton("Cancel", null).show()
+            }
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     private fun showNigeriaProviders() {
@@ -255,8 +308,8 @@ class MainActivity : ComponentActivity() {
     }
     private fun connectTunnel() = worker.execute {
         try {
-            check(store.exists()) { "Import a WireGuard .conf profile first." }
-            engine.connect(store.read())
+            check(vault.exists()) { "Import a WireGuard .conf profile first." }
+            engine.connect(vault.read())
             show(if(engine.state()==Tunnel.State.UP)
                 "WireGuard interface is UP. Verify the remote peer handshake and internet traffic before relying on it.\n\n" + NetworkMonitor.report(this)
             else "The backend did not report an active tunnel.")
