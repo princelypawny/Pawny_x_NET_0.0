@@ -10,11 +10,11 @@ data class DnsProbeResult(
 ) {
     fun asText(): String = buildString {
         append("DNS RESOLUTION")
-        append("\\nHost: ").append(hostname)
-        append("\\nResolver time: ").append(elapsedMs).append(" ms")
-        append("\\nAddresses returned: ").append(addresses.size)
-        addresses.forEach { append("\\n• ").append(it) }
-        append("\\n\\nUses Android's configured DNS path; this is not a DNS leak test.")
+        append("\nHost: ").append(hostname)
+        append("\nResolver time: ").append(elapsedMs).append(" ms")
+        append("\nAddresses returned: ").append(addresses.size)
+        addresses.forEach { append("\n• ").append(it) }
+        append("\n\nUses Android's configured DNS path; this is not a DNS leak test.")
     }
 }
 

@@ -153,7 +153,7 @@ class MainActivity : ComponentActivity() {
             worker.execute {
                 show("Resolving DNS using the device's configured resolver…")
                 val r = runCatching { DnsProbe.run() }
-                show(r.fold({ it.asText() + "\\n\\n" + NetworkMonitor.report(this) }, { "DNS test failed: " + (it.message ?: it.javaClass.simpleName) }))
+                show(r.fold({ it.asText() + "\n\n" + NetworkMonitor.report(this) }, { "DNS test failed: " + (it.message ?: it.javaClass.simpleName) }))
             }
         })
         tools.addView(btn("Run network quality test",accent) {
