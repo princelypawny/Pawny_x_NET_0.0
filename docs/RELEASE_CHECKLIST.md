@@ -1,13 +1,25 @@
 # Release checklist
-- [ ] CI green: unit tests and APK assembly
-- [ ] WireGuard backend start/stop and handshake verified on device
-- [ ] Profile import, encrypted persistence, decrypt and key-loss recovery verified
-- [ ] Full and split/per-app tunnel verified
-- [ ] IPv4 and IPv6 routes and DNS leak tests verified
-- [ ] Wi-Fi/mobile and dual-SIM handover verified
-- [ ] Latency, jitter, packet loss, DNS and throughput probes measured
-- [ ] Low-data accounting/shaping verified
-- [ ] Independent non-WireGuard adapter implemented and tested against a compatible server
-- [ ] Reboot, force-stop, crash and permission-revoke recovery verified
-- [ ] Termux companion tested on-device
-- [ ] Signed release build and SHA-256 published
+
+## Automated
+- [ ] CI green: unit tests and debug APK assembly
+- [ ] Release build configuration reviewed; signing key managed outside repository
+- [ ] APK SHA-256 generated and independently checked
+- [ ] No credentials, private profiles or keystore material in source/artifacts
+
+## On-device — target Android 11 / Infinix
+- [ ] Install/upgrade path and existing single-profile migration
+- [ ] Create, select, overwrite, delete and re-open multiple encrypted profiles
+- [ ] Keystore loss/corrupt vault produces a clear recoverable error without plaintext fallback
+- [ ] WireGuard connect/disconnect, peer handshake and bidirectional traffic verified
+- [ ] Full IPv4 and IPv6 routes, DNS and leak checks
+- [ ] Wi-Fi/mobile handover, dual-SIM behaviour and captive portal reporting
+- [ ] Reboot, force-stop, crash and permission-revocation recovery
+- [ ] Gaming Mode start/stop and DND restoration after process death/reboot
+- [ ] Game-specific latency measured against the actual game endpoint
+- [ ] Accessibility, screen sizes and status text readability
+
+## Explicitly out of scope until implemented
+- [ ] SSH/TLS packet tunnel and tun2socks
+- [ ] Per-app VPN routing and enforceable bandwidth shaping
+- [ ] Throughput benchmark and packet-level leak diagnostics
+- [ ] Signed production APK and published checksum
