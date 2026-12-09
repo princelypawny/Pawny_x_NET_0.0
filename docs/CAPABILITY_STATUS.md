@@ -9,7 +9,7 @@ This document separates implemented app code from protocol and device integratio
 - TCP reachability sampling with min/average/max connection time, timing variation and failed-sample percentage.
 - Per-UID traffic counters for launcher-visible apps where Android exposes them. Counters are since-boot and are not carrier billing totals.
 - SSH and TLS/SNI gateway profile validation model.
-- Gaming Mode: selected launcher app/game, one-tap session start/stop, keep-screen-awake flag, optional Android Priority Do Not Disturb when the user grants Notification Policy access, and a TCP reachability check.
+- Gaming Mode: selected launcher app/game, session start/stop, keep-screen-awake flag while PAWNY's own activity is foreground, optional Android Priority Do Not Disturb when the user grants Notification Policy access, and a TCP reachability check.
 - Unit tests for profile validation, probe formatting and gaming session duration formatting.
 
 ## Not implemented — not to be advertised as working
@@ -25,7 +25,7 @@ This document separates implemented app code from protocol and device integratio
 - Carrier-sponsored or zero-rated access.
 
 ## Gaming Mode limits
-Gaming Mode does not overclock the phone, boost cellular signal, guarantee lower ping, reserve network bandwidth, or kill background apps. It only applies the Android controls documented above. Do Not Disturb is optional and is restored to the prior interruption filter where Android permits it. The user can stop the mode at any time.
+Gaming Mode does not overclock the phone, boost cellular signal, guarantee lower ping, reserve network bandwidth, or kill background apps. It only applies the Android controls documented above. Do Not Disturb is optional and is restored to the prior interruption filter where Android permits it. If Android revokes access before restoration, the app retains a pending restore state and asks the user to grant access and press Stop again. The screen-awake flag applies only while PAWNY's own activity is foreground; it does not force another app's game window to stay awake. The user can stop the mode at any time.
 
 ## Important carrier limits
 A VPN cannot create internet service or make expired data bundles work. Access to selected apps without a normal bundle requires an explicit carrier-sponsored / zero-rated arrangement. SNI and HTTP payload fields are only valid when supported and authorized by the gateway operator; this app does not forge billing headers or bypass carrier charging.

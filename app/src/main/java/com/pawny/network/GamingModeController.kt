@@ -59,16 +59,22 @@ class GamingModeController(context: Context) {
 
         val previous = runCatching { notifications.currentInterruptionFilter }.getOrNull()
             ?: return "Gaming Mode ON • screen kept awake. Android did not provide the current DND setting."
+        // Persist the recovery snapshot before changing system state. If Android kills the
+        // process between these operations, Stop can still restore the user's previous filter.
+        val snapshotSaved = prefs.edit()
+            .putInt(KEY_PREVIOUS_FILTER, previous)
+            .putBoolean(KEY_DND_CHANGED, true)
+            .commit()
+        if (!snapshotSaved) {
+            return "Gaming Mode ON • screen kept awake. Could not save the previous DND setting, so DND was not changed."
+        }
         val changed = runCatching {
             notifications.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
         }.isSuccess
         if (changed) {
-            prefs.edit()
-                .putInt(KEY_PREVIOUS_FILTER, previous)
-                .putBoolean(KEY_DND_CHANGED, true)
-                .apply()
             return "Gaming Mode ON • screen kept awake • Priority Do Not Disturb enabled."
         }
+        restorePendingDnd()
         return "Gaming Mode ON • screen kept awake. Android did not allow the DND change."
     }
 

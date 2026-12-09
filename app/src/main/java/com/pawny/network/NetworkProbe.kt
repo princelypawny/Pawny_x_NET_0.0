@@ -12,7 +12,7 @@ data class ProbeResult(
     val averageMs: Long?,
     val maxMs: Long?,
     val jitterMs: Long?,
-    val packetLossPercent: Int
+    val failedSamplePercent: Int
 ) {
     fun asText(): String = buildString {
         append("TCP probe: ").append(target)
@@ -22,7 +22,7 @@ data class ProbeResult(
         append(averageMs?.let { "${it} ms" } ?: "—").append(" / ")
         append(maxMs?.let { "${it} ms" } ?: "—")
         append("\nJitter (mean delta): ").append(jitterMs?.let { "${it} ms" } ?: "—")
-        append("\nProbe loss: ").append(packetLossPercent).append('%')
+        append("\nFailed probes: ").append(failedSamplePercent).append('%')
         append("\nNote: TCP reachability probe, not an ICMP ping or carrier speed test.")
     }
 }
@@ -54,7 +54,7 @@ object NetworkProbe {
             averageMs = timings.takeIf { it.isNotEmpty() }?.average()?.toLong(),
             maxMs = sorted.lastOrNull(),
             jitterMs = deltas.takeIf { it.isNotEmpty() }?.average()?.toLong(),
-            packetLossPercent = ((samples - timings.size) * 100) / samples
+            failedSamplePercent = ((samples - timings.size) * 100) / samples
         )
     }
 }

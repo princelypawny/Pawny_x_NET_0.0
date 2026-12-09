@@ -25,7 +25,7 @@ GitHub Actions runs these checks and uploads a debug APK artifact after a succes
 - Active SIM/carrier metadata when Android permissions and device firmware expose it.
 - TCP reachability diagnostics and visible-app per-UID traffic counters.
 - SSH/TLS-SNI gateway profile validation (configuration validation only; no SSH/TLS packet tunnel yet).
-- Gaming Mode with game selection, session start/stop, keep-screen-awake and optional Android Priority Do Not Disturb.
+- Gaming Mode with game selection, session start/stop, an in-app keep-screen-awake flag, and optional Android Priority Do Not Disturb. The screen flag applies only while PAWNY is foreground.
 
 See [docs/CAPABILITY_STATUS.md](docs/CAPABILITY_STATUS.md) for exact limitations.
 

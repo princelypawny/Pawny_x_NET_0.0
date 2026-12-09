@@ -8,7 +8,7 @@ import org.junit.Test
 class NetworkProbeTest {
     @Test fun failedSamplesAreReportedAsLossWithoutInventingLatency() {
         val result = ProbeResult("example.invalid:443", 5, 0, null, null, null, null, 100)
-        assertEquals(100, result.packetLossPercent)
+        assertEquals(100, result.failedSamplePercent)
         assertNull(result.averageMs)
     }
 
@@ -16,5 +16,6 @@ class NetworkProbeTest {
         val text = ProbeResult("1.1.1.1:443", 2, 2, 10, 12, 14, 4, 0).asText()
         assertTrue(text.contains("TCP reachability probe"))
         assertTrue(text.contains("Jitter"))
+        assertTrue(text.contains("Failed probes"))
     }
 }
