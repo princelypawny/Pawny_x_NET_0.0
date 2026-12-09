@@ -317,13 +317,13 @@ class MainActivity : ComponentActivity() {
         } catch(e:Exception) { show("Connect failed: " + (e.message ?: e.javaClass.simpleName)) }
     }
     private fun showVpnState() = runOnUiThread {
-        vpnStatus.text = if(store.exists()) "Profile imported and encrypted on this device" else "No profile imported"
+        vpnStatus.text = if(vault.exists()) "ACTIVE  •  ${vault.selectedName()}  •  ${vault.names().size} saved profile(s)  •  encrypted locally" else "NO PROFILE IMPORTED  •  Import a WireGuard .conf file"
     }
     private fun refreshDashboard() = worker.execute {
         val state=runCatching { engine.state().name }.getOrDefault("UNKNOWN")
         val dashboard = buildString {
             append("VPN: ").append(state)
-            append("\nWireGuard profile: ").append(if (store.exists()) "imported" else "not imported")
+            append("\nWireGuard profile: ").append(if (vault.exists()) "imported" else "not imported")
             append("\nGaming Mode: ").append(if (gaming.isActive) "ON" else "OFF")
             append("\nGame: ").append(gaming.selectedLabel ?: "Not selected")
             append("\n\n").append(NetworkMonitor.report(this@MainActivity))
