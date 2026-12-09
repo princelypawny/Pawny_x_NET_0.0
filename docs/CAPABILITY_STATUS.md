@@ -1,36 +1,41 @@
 # PAWNY X NETWORK — Capability status
 
-This document separates implemented app code from protocol and device integration still required.
+This document distinguishes implemented code from capabilities still requiring protocol engineering or real-device validation.
 
-## Implemented in the development branch
-- Android app foundation (min SDK 26) and WireGuard userspace adapter.
-- Imported WireGuard profiles encrypted with Android Keystore AES-GCM.
-- Active network / validated-internet / metered-state and visible SIM metadata where Android grants permission.
-- TCP reachability sampling with min/average/max connection time, timing variation and failed-sample percentage.\n- System-resolver DNS lookup timing and returned address display (diagnostic only; not a DNS leak test).
-- Per-UID traffic counters for launcher-visible apps where Android exposes them. Counters are since-boot and are not carrier billing totals.
-- SSH and TLS/SNI gateway profile validation model.
-- Gaming Mode: selected launcher app/game, session start/stop, keep-screen-awake flag while PAWNY's own activity is foreground, optional Android Priority Do Not Disturb when the user grants Notification Policy access, and a TCP reachability check.
-- Unit tests for profile validation, probe formatting and gaming session duration formatting.
+## Implemented in ENGINE 2.3.3 development branch
+- Android VPN client foundation (minimum API 26) using the WireGuard userspace backend.
+- Named WireGuard profile vault: up to 20 profiles, encrypted configuration and names, select/delete, and migration of the previous single-profile file.
+- AES-256-GCM encryption with a non-exportable Android Keystore key and atomic file writes.
+- Active network, Wi-Fi/mobile/VPN transport classification, Android validated-internet/captive-portal status and metered-state reporting.
+- Optional SIM/carrier metadata only when the user grants READ_PHONE_STATE.
+- TCP connection-time samples with min/average/max, mean successive timing delta and failed-sample percentage.
+- System resolver DNS lookup timing and returned addresses. This is not a DNS leak test.
+- Per-UID traffic counters for launcher-visible apps where Android exposes them. Values are since-boot counters, not carrier billing totals.
+- SSH and TLS/SNI gateway profile validation models only.
+- Gaming Mode: selected launcher app, start/stop, in-app keep-screen-awake while PAWNY is foreground, optional Android Priority DND with saved prior filter and restoration attempt.
 
-## Not implemented — not to be advertised as working
+## Not implemented — do not advertise as working
 - SSH transport connected to a TUN interface.
-- TLS/SNI payload transport, HTTP CONNECT or WebSocket tunnel implementation.
-- tun2socks / packet forwarding engine for non-WireGuard profiles.
-- Per-app VPN routing and enforceable background-app bandwidth shaping.
-- Live game-server latency/packet-loss monitoring (the current test is TCP reachability to a fixed diagnostic endpoint).\n- DNS leak detection or independent resolver-path verification (the DNS lookup uses Android's configured resolver).
-- Android/OEM game performance APIs, CPU/GPU boosting or radio/bandwidth reservation.
-- SIM Toolkit (STK) actions; third-party apps cannot assume privileged access.
-- Changing the device's default mobile-data SIM; Android reserves this to system/carrier-privileged components.
-- Root-only firewall/routing integration.
-- Carrier-sponsored or zero-rated access.
+- TLS/SNI, HTTP CONNECT or WebSocket packet tunnel.
+- tun2socks or a packet-forwarding engine for non-WireGuard profiles.
+- UI-managed per-app VPN allow/deny routing.
+- Background-app bandwidth shaping, firewall rules or carrier data control.
+- Live game-server ping/packet-loss monitoring. The gaming check is TCP reachability to a diagnostic endpoint.
+- Throughput benchmark, DNS leak detection, independent resolver-path verification or packet-level IPv4/IPv6 leak testing.
+- Android/OEM CPU/GPU boost, radio boost, bandwidth reservation or automatic app killing.
+- SIM Toolkit actions or changing the default mobile-data SIM; these require privileged/system/carrier support.
+- Carrier-sponsored/zero-rated access.
 
-## Gaming Mode limits
-Gaming Mode does not overclock the phone, boost cellular signal, guarantee lower ping, reserve network bandwidth, or kill background apps. It only applies the Android controls documented above. Do Not Disturb is optional and is restored to the prior interruption filter where Android permits it. If Android revokes access before restoration, the app retains a pending restore state and asks the user to grant access and press Stop again. The screen-awake flag applies only while PAWNY's own activity is foreground; it does not force another app's game window to stay awake. The user can stop the mode at any time.
+## Known release risks
+- Tunnel.State.UP means the local backend interface is up; it is not proof of a successful remote peer handshake or internet routing.
+- WireGuard handshake age and peer transfer counters are not yet surfaced in the UI.
+- Android Keystore key loss/reset can make the encrypted vault unrecoverable. There is no cloud backup or plaintext recovery path by design.
+- Split routing, per-app routing, always-on/lockdown, reboot recovery, network handover and DNS/IPv6 leak behaviour require on-device tests.
+- Gaming keep-screen-awake applies only while PAWNY's activity is foreground. DND restoration can remain pending if Android revokes policy access.
 
-## Important carrier limits
-A VPN cannot create internet service or make expired data bundles work. Access to selected apps without a normal bundle requires an explicit carrier-sponsored / zero-rated arrangement. SNI and HTTP payload fields are only valid when supported and authorized by the gateway operator; this app does not forge billing headers or bypass carrier charging.
-
-The TCP probe is not an ICMP ping, throughput test, or guarantee that a VPN server is healthy. Android per-UID counters may be unavailable or incomplete and must not be presented as carrier usage.
+## Gaming and carrier limits
+Gaming Mode does not overclock the phone, boost cellular signal, guarantee lower ping, reserve bandwidth or kill background apps. It applies only documented Android controls. DND is optional and restores the previous interruption filter where Android permits it.
+A VPN cannot create internet service or make expired bundles work. A selected app can work without a normal bundle only through an operator-authorized sponsored/zero-rated plan. The app does not forge billing headers or bypass carrier charging.
 
 ## Release gate
-Do not label this project production-ready or publish a release APK until CI passes and the app has been installed and tested on a real Android device with a real compatible server profile. Verify Gaming Mode behaviour on Android 11 and the target Infinix firmware, including DND restoration after app process death/reboot.
+Do not label the app production-ready until CI passes and the APK is installed on target Android 11 hardware with a real compatible WireGuard server. Validate handshake/traffic, profile migration, network handover, reboot/process death, DND restoration, routing, DNS, IPv4/IPv6 and failure recovery on device.
