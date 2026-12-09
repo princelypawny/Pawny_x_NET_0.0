@@ -128,9 +128,14 @@ class ProfileVault(private val directory: File) {
         require(profile.isNotEmpty() && profile.size <= maxProfile) { "Profile must be 1–256 KiB" }
         require(name in items || items.size < maxCount) { "Profile limit reached (20)" }
         val old = items[name]
+        val oldSelected = selected
         items[name] = profile.copyOf()
-        if (selected == null) selected = name
-        try { persist() } catch (e: Exception) { if (old == null) items.remove(name) else items[name] = old; throw e }
+        selected = name
+        try { persist() } catch (e: Exception) {
+            if (old == null) items.remove(name) else items[name] = old
+            selected = oldSelected
+            throw e
+        }
     }
 
     @Synchronized fun names(): List<String> { ensureLoaded(); return items.keys.toList() }
