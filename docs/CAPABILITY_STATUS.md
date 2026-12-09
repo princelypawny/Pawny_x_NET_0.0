@@ -6,7 +6,7 @@ This document separates implemented app code from protocol and device integratio
 - Android app foundation (min SDK 26) and WireGuard userspace adapter.
 - Imported WireGuard profiles encrypted with Android Keystore AES-GCM.
 - Active network / validated-internet / metered-state and visible SIM metadata where Android grants permission.
-- TCP reachability sampling with min/average/max connection time, timing variation and failed-sample percentage.
+- TCP reachability sampling with min/average/max connection time, timing variation and failed-sample percentage.\n- System-resolver DNS lookup timing and returned address display (diagnostic only; not a DNS leak test).
 - Per-UID traffic counters for launcher-visible apps where Android exposes them. Counters are since-boot and are not carrier billing totals.
 - SSH and TLS/SNI gateway profile validation model.
 - Gaming Mode: selected launcher app/game, session start/stop, keep-screen-awake flag while PAWNY's own activity is foreground, optional Android Priority Do Not Disturb when the user grants Notification Policy access, and a TCP reachability check.
@@ -17,7 +17,7 @@ This document separates implemented app code from protocol and device integratio
 - TLS/SNI payload transport, HTTP CONNECT or WebSocket tunnel implementation.
 - tun2socks / packet forwarding engine for non-WireGuard profiles.
 - Per-app VPN routing and enforceable background-app bandwidth shaping.
-- Live game-server latency/packet-loss monitoring (the current test is TCP reachability to a fixed diagnostic endpoint).
+- Live game-server latency/packet-loss monitoring (the current test is TCP reachability to a fixed diagnostic endpoint).\n- DNS leak detection or independent resolver-path verification (the DNS lookup uses Android's configured resolver).
 - Android/OEM game performance APIs, CPU/GPU boosting or radio/bandwidth reservation.
 - SIM Toolkit (STK) actions; third-party apps cannot assume privileged access.
 - Changing the device's default mobile-data SIM; Android reserves this to system/carrier-privileged components.
