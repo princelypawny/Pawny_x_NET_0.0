@@ -179,12 +179,14 @@ class MainActivity : ComponentActivity() {
             worker.execute {
                 show("Testing network reachability…")
                 val r = runCatching { NetworkProbe.run("1.1.1.1",443,5,2500) }
+                val udp = runCatching { UdpDnsProbe.run("1.1.1.1",53,5,1500) }
                 show(r.fold({
                     val elapsedSeconds = if (gaming.isActive && gaming.startedAtMillis > 0L)
                         ((System.currentTimeMillis() - gaming.startedAtMillis) / 1000L).coerceAtLeast(0L) else 0L
                     val session = if (gaming.isActive) "%02d:%02d".format(elapsedSeconds / 60L, elapsedSeconds % 60L) else "Gaming Mode inactive"
                     "GAMING SESSION DIAGNOSTICS\nSession elapsed: $session\n\n" + it.asText() +
-                        "\n\nFailed TCP connections are a reachability indicator, not true packet-loss measurement. This is not game-server ping."
+                        "\n\n" + udp.fold({ result -> result.asText() }, { error -> "UDP DNS response test unavailable: ${error.message}" }) +
+                        "\n\nFailed TCP connections and UDP DNS response failures are diagnostic indicators, not pure IP packet-loss measurement or game-server ping."
                 }, { "Check failed: " + it.message }))
             }
         })
@@ -354,6 +356,7 @@ class MainActivity : ComponentActivity() {
     private fun showPolicy(intent: NetworkIntent) = worker.execute {
         show("Measuring connection samples…")
         val probe = runCatching { NetworkProbe.run("1.1.1.1",443,5,2500) }.getOrNull()
+        val udpProbe = runCatching { UdpDnsProbe.run("1.1.1.1",53,5,1500) }.getOrNull()
         val metered = runCatching {
             val cm = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
             cm.isActiveNetworkMetered
@@ -364,7 +367,9 @@ class MainActivity : ComponentActivity() {
             append("\nLatency: ").append(advice.latencyMs?.let { "$it ms" } ?: "Unavailable")
             append("\nJitter: ").append(advice.jitterMs?.let { "$it ms" } ?: "Unavailable")
             append("\nFailed TCP samples: ").append(advice.failedPercent?.let { "$it%" } ?: "Unavailable")
+            append("\nUDP DNS response failures: ").append(udpProbe?.failedResponsePercent?.let { "$it%" } ?: "Unavailable")
             append("\nMetered connection: ").append(if(advice.metered) "Yes" else "No / unknown")
+            append("\n\n").append(udpProbe?.asText() ?: "UDP DNS response test unavailable")
             append("\n\nRECOMMENDED MOVES")
             advice.actions.forEachIndexed { index, action -> append("\n").append(index + 1).append(". ").append(action) }
             append("\n\nThese are recommendations, not packet shaping or a guaranteed speed boost.")
