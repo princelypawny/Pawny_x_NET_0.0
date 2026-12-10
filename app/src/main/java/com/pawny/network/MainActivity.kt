@@ -197,7 +197,7 @@ class MainActivity : ComponentActivity() {
 
         val intelligence = card(root)
         intelligence.addView(section("NEXUS INTELLIGENCE","Adaptive guidance from measured connection quality"))
-        intelligence.addView(txt("PAWNY reads TCP latency, timing variation and failed samples, then recommends a suitable policy. It does not fake signal strength or secretly throttle other apps.",12f,muted,false))
+        intelligence.addView(txt("PAWNY reads TCP and UDP DNS response diagnostics. Autopilot automatically adapts Nexus Smart Browse caching when the connection is metered or unvalidated. It does not change carrier routing, boost signal or throttle other apps.",12f,muted,false))
         intelligence.addView(btn("Run Network Autopilot",accent) { showPolicy(NetworkIntent.AUTO) })
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         modes.addView(btn("Game Mode",panel) { showPolicy(NetworkIntent.GAME) }, LinearLayout.LayoutParams(0,dp(48),1f))
