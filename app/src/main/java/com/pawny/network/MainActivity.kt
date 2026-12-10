@@ -477,7 +477,7 @@ class MainActivity : ComponentActivity() {
     }
     private fun showVpnState() = runOnUiThread {
         vpnStatus.text = runCatching {
-            if (vault.exists()) "ACTIVE  •  ${vault.selectedName()}  •  ${vault.names().size} saved profile(s)  •  encrypted locally"
+            if (vault.exists()) "SELECTED  •  ${vault.selectedName()}  •  ${vault.names().size} saved profile(s)  •  encrypted locally"
             else "NO PROFILE IMPORTED  •  Import a WireGuard .conf file"
         }.getOrElse { "PROFILE VAULT ERROR  •  ${it.message ?: it.javaClass.simpleName}" }
     }
