@@ -27,7 +27,7 @@
 - [ ] Gaming Mode start/stop, session diagnostics and DND restoration after process death/reboot.
 - [ ] TCP and UDP DNS response diagnostics compared with a known stable connection.
 - [ ] Five-second traffic counters and per-app UID counter availability.
-- [ ] Nexus save/open/clear, 50-page / 50 MiB limits, oldest-first cleanup and recovery.
+- [ ] Nexus save/open/clear, 50-page / 50 MiB limits, oldest-first cleanup and recovery.\n- [ ] HTTPS download queue, background progress, failed-download retry and app-specific storage.
 - [ ] Android 11 permissions, battery use, background lifecycle and reconnect behaviour.
 - [ ] Accessibility, screen sizes and status text readability.
 
