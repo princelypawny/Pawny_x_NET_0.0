@@ -24,7 +24,7 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 
 ## Implemented features
 - Liquid-glass midnight / violet / cyan dashboard with compact Home / Boost / Nexus / Security navigation, a larger original animated crowned-pawn hero, battery-friendly motion pause, and a crowned-pawn adaptive launcher icon.
-- Network Autopilot diagnostics plus automatic adaptation of PAWNY Smart Browse cache policy when the default network is metered or unvalidated.
+- Network Autopilot diagnostics plus automatic adaptation of PAWNY Smart Browse cache policy when the default network is metered, unvalidated, or Android estimates a low downstream link rate.
 - Game Mode session timer, TCP reachability latency/jitter/failed-sample diagnostics, and UDP DNS response timing/failure estimate.
 - Stream and Data Saver guidance, plus a persistent Smart Browse image-loading toggle to reduce browser data use.
 - Nexus Smart Browse with keyboard search, shared-link intake, WebView Safe Browsing, JavaScript and DOM storage enabled for modern websites with file access disabled, host-based ad/tracker filtering with per-site trust allowlist, local MHTML offline saves, 50-page / 50 MiB storage limits, oldest-first cleanup, cache statistics and empty-archive recovery.
