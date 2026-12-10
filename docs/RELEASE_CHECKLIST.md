@@ -4,7 +4,7 @@
 - [ ] Unit tests pass.
 - [ ] Debug APK assembles and verifies.
 - [ ] Signed release APK assembles using the existing user-owned keystore.
-- [ ] Both APKs report application ID `com.pawny.network`, version code `209`, version name `2.4.1`.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `209`, version name `2.5.0`.
 - [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
 - [ ] SHA-256 checksums are generated and published for both APKs.
 - [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
@@ -31,7 +31,8 @@
 - [ ] Gaming Mode start/stop, session diagnostics and DND restoration after process death/reboot.
 - [ ] TCP and UDP DNS response diagnostics compared with a known stable connection.
 - [ ] Five-second traffic counters and per-app UID counter availability.
-- [ ] Nexus save/open/clear, 50-page / 50 MiB limits, oldest-first cleanup and recovery.\n- [ ] HTTPS download queue, background progress, failed-download retry and app-specific storage.
+- [ ] Nexus save/open/clear, 50-page / 50 MiB limits, oldest-first cleanup and recovery.
+- [ ] HTTPS download queue, background progress, failed-download retry and app-specific storage.
 - [ ] Android 11 permissions, battery use, background lifecycle and reconnect behaviour.
 - [ ] Accessibility, screen sizes and status text readability.
 
