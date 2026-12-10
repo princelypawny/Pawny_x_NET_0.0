@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(18), dp(20), dp(30))
-            setBackgroundColor(bg)
+            setBackgroundColor(Color.TRANSPARENT)
         }
         // Android 15 enforces edge-to-edge for targetSdk 35. Apply system-bar and
         // display-cutout insets so the header and bottom content remain reachable.
