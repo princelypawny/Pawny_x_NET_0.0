@@ -23,6 +23,11 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Validate WireGuard server scripts
+        run: |
+          bash -n server/install-pawny-wg-server.sh
+          bash -n server/manage-pawny-wg-peer.sh
+
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
 
