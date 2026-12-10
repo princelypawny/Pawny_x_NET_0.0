@@ -426,7 +426,7 @@ class MainActivity : ComponentActivity() {
             else intArrayOf(0xFF392957.toInt(),0xFF211B38.toInt())
         ).apply {
             cornerRadius=dp(14).toFloat()
-            setStroke(dp(1),if(color==panel) 0x665F6688 else 0x557FFFFFF)
+            setStroke(dp(1),if(color==panel) 0x665F6688 else 0x557FFFFF)
         }
         minHeight=dp(46); stateListAnimator=null; elevation=dp(2).toFloat()
         layoutParams=LinearLayout.LayoutParams(-1,dp(48)).apply { bottomMargin=dp(8) }
