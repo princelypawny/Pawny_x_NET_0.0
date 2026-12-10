@@ -42,13 +42,21 @@ class MainActivity : ComponentActivity() {
     private lateinit var vpnToggle: Switch
     private var syncingVpnToggle = false
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    // Original PAWNY cyber-anime palette: midnight ink, electric violet and ion cyan.
-    private val bg = Color.rgb(7,9,20)
-    private val panel = Color.rgb(20,23,43)
-    private val accent = Color.rgb(157,112,255)
-    private val white = Color.rgb(245,246,255)
-    private val muted = Color.rgb(157,166,194)
-    private val good = Color.rgb(75,224,207)
+    private val themeMode: String
+        get() = getSharedPreferences("pawny_appearance", MODE_PRIVATE).getString("theme", "dark") ?: "dark"
+    private val lightTheme: Boolean
+        get() = when (themeMode) {
+            "light" -> true
+            "system" -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            else -> false
+        }
+    private val bg: Int get() = if (lightTheme) Color.rgb(244,247,253) else Color.rgb(7,9,20)
+    private val panel: Int get() = if (lightTheme) Color.rgb(255,255,255) else Color.rgb(20,23,43)
+    private val accent: Int get() = if (lightTheme) Color.rgb(104,65,190) else Color.rgb(157,112,255)
+    private val white: Int get() = if (lightTheme) Color.rgb(27,31,48) else Color.rgb(245,246,255)
+    private val muted: Int get() = if (lightTheme) Color.rgb(91,99,119) else Color.rgb(157,166,194)
+    private val good: Int get() = if (lightTheme) Color.rgb(20,139,128) else Color.rgb(75,224,207)
+    private var backdrop: PawnyBackdropView? = null
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importProfile(uri)
@@ -67,6 +75,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = bg
         window.navigationBarColor = bg
+        window.decorView.systemUiVisibility = if (lightTheme) {
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        } else 0
         vault = ProfileVault(filesDir)
         engine = WireGuardEngine(this)
         gaming = GamingModeController(this)
@@ -95,7 +106,8 @@ class MainActivity : ComponentActivity() {
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14),0,0,0) }
         brand.addView(txt("PAWNY X NETWORK",21f,white,true))
         brand.addView(txt("NETWORK INTELLIGENCE  •  THINK AHEAD. MOVE DIFFERENT.",10f,muted,true))
-        header.addView(brand)
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(btn("THEME", panel) { showThemePicker() }, LinearLayout.LayoutParams(-2, dp(42)))
         root.addView(header, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(18) })
 
         val homeGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -117,6 +129,7 @@ class MainActivity : ComponentActivity() {
             val enabled = !visualsPrefs.getBoolean("motion_enabled", true)
             visualsPrefs.edit().putBoolean("motion_enabled", enabled).apply()
             coreView.setMotionEnabled(enabled)
+            backdrop?.setMotionEnabled(enabled)
             motionButton.text = if (enabled) "MOTION: ON" else "MOTION: OFF"
         }
         hero.addView(motionButton)
@@ -267,17 +280,17 @@ class MainActivity : ComponentActivity() {
         root.addView(boostGroup)
         root.addView(nexusGroup)
         root.addView(securityGroup)
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.5.0\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.6.0\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         val pageScroll = ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(bg)
+            setBackgroundColor(Color.TRANSPARENT)
             addView(root)
         }
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(bg)
+            setBackgroundColor(Color.TRANSPARENT)
         }
         shell.addView(pageScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val navigation = LinearLayout(this).apply {
@@ -302,10 +315,31 @@ class MainActivity : ComponentActivity() {
         navItem("NEXUS", nexusGroup)
         navItem("SECURITY", securityGroup)
         shell.addView(navigation, LinearLayout.LayoutParams(-1, -2))
-        setContentView(shell)
+        val scene = android.widget.FrameLayout(this)
+        val animatedBackdrop = PawnyBackdropView(this)
+        backdrop = animatedBackdrop
+        animatedBackdrop.setMotionEnabled(getSharedPreferences("pawny_visuals", MODE_PRIVATE).getBoolean("motion_enabled", true))
+        scene.addView(animatedBackdrop, android.widget.FrameLayout.LayoutParams(-1, -1))
+        scene.addView(shell, android.widget.FrameLayout.LayoutParams(-1, -1))
+        setContentView(scene)
         ViewCompat.requestApplyInsets(root)
         gaming.restoreScreenFlag(this)
         refreshDashboard()
+    }
+
+    private fun showThemePicker() {
+        val labels = arrayOf("System default", "Light", "Dark")
+        val values = arrayOf("system", "light", "dark")
+        val selected = values.indexOf(themeMode).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("PAWNY APPEARANCE")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                getSharedPreferences("pawny_appearance", MODE_PRIVATE).edit().putString("theme", values[which]).apply()
+                dialog.dismiss()
+                recreate()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun importProfile(uri: Uri) {
@@ -580,6 +614,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        backdrop?.setMotionEnabled(getSharedPreferences("pawny_visuals", MODE_PRIVATE).getBoolean("motion_enabled", true))
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         if (networkCallback == null) {
             val callback = object : ConnectivityManager.NetworkCallback() {
@@ -596,6 +631,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        backdrop?.setMotionEnabled(false)
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         networkCallback?.let { callback -> runCatching { cm.unregisterNetworkCallback(callback) } }
         networkCallback = null
@@ -607,5 +643,5 @@ class MainActivity : ComponentActivity() {
         if (::gaming.isInitialized) gaming.restoreScreenFlag(this)
         if (::engine.isInitialized) refreshDashboard()
     }
-    override fun onDestroy() { worker.shutdown(); super.onDestroy() }
+    override fun onDestroy() { backdrop?.setMotionEnabled(false); worker.shutdown(); super.onDestroy() }
 }
