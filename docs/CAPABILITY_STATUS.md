@@ -18,7 +18,7 @@ This document separates implemented source behaviour from limits and real-device
 - Gaming Mode selected app, session timer, keep-screen-awake while PAWNY is foreground, and optional Priority DND with saved previous filter and restoration attempt.
 - VPN Super launch helper where Android package visibility permits, and Android active VPN transport detection.
 - Compact Home / Boost / Nexus / Security navigation, animated crowned-pawn hero, animated violet-cyan ambient network backdrop with visibility-aware pause, persistent motion toggle, system / light / dark appearance selection, and redesigned crowned-pawn adaptive launcher icon.
-- Nexus browser toolbar with back / forward / home / reload, tab management, overflow menu, bookmarks, history, desktop-site request, direct public-media download action, and device Downloads folder integration.
+- Nexus browser toolbar with back / forward / home / reload, tab management, overflow menu, bookmarks, history, desktop-site request, clear-browsing-data control, direct public-media download action, and device Downloads folder integration.
 - Download policy unit tests reject insecure URLs, credentials in URLs, blob streams, segmented playlists and unsupported file types.
 
 - Shared social URLs are accepted by Nexus. Only normal public HTTPS download responses are downloaded; no DRM, login, private stream, blob URL or platform restriction bypass.
