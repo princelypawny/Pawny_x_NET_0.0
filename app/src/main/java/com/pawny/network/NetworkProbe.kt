@@ -61,10 +61,10 @@ object UdpDnsProbe {
                     socket.soTimeout = timeoutMs
                     val query = buildQuery(id)
                     val destination = java.net.InetAddress.getByName(host)
+                    val started = System.nanoTime()
                     socket.send(java.net.DatagramPacket(query, query.size, destination, port))
                     val bytes = ByteArray(512)
                     val response = java.net.DatagramPacket(bytes, bytes.size)
-                    val started = System.nanoTime()
                     socket.receive(response)
                     val elapsed = (System.nanoTime() - started) / 1_000_000
                     if (isDnsResponse(bytes, response.length, id)) timings += elapsed
