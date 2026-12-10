@@ -9,6 +9,10 @@ PAWNY's zero-budget Nigeria-first test path is **GrokSSH Nigeria WireGuard**, be
 - Provider says one account per device, 7-day expiry, and slots reset twice daily (GMT+7).
 - Import the complete generated .conf into PAWNY. Never share the private key. Test handshake, assigned route, DNS, IP location, and real traffic on the user's own carrier connection.
 
+## Availability re-check — 10 December 2026
+
+The public GrokSSH Nigeria WireGuard page showed the server as online but displayed **0 / 100 account slots** when checked. Treat this as a live availability constraint: users may be unable to create a profile until slots reset or become available. The provider page is the authority for current slots; PAWNY does not claim to reserve or verify an account.
+
 ## Alternative: VPNmine Lagos
 
 VPNmine's Nigeria location page advertises a free Lagos WireGuard location and its own Android app. The public docs reviewed describe connecting through VPNmine's app but do not establish that a standard WireGuard .conf can be exported for third-party clients. PAWNY therefore links to VPNmine as a provider-native option and does not claim its profile can be imported.
