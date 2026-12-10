@@ -133,8 +133,8 @@ class NexusBrowserActivity : Activity() {
         web = WebView(this).apply {
             // Keep active content disabled by default for a safer, lighter browser.
             // Safe Browsing is independent of the optional ad/tracker request filter.
-            settings.javaScriptEnabled = false
-            settings.domStorageEnabled = false
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = imagesEnabled
             settings.safeBrowsingEnabled = true
             settings.allowFileAccess = false
@@ -169,6 +169,14 @@ class NexusBrowserActivity : Activity() {
                         return path == null || vaultPath == null || !path.startsWith(vaultPath)
                     }
                     return true
+                }
+                override fun onReceivedSslError(
+                    view: WebView,
+                    handler: android.webkit.SslErrorHandler,
+                    error: android.net.http.SslError
+                ) {
+                    runOnUiThread { note.text = "BLOCKED • The site's TLS certificate could not be trusted. PAWNY cancelled this connection." }
+                    handler.cancel()
                 }
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     super.onPageStarted(view, url, favicon)
