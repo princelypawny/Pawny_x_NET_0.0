@@ -151,7 +151,7 @@ class NexusBrowserActivity : Activity() {
                     val allowed = getSharedPreferences("nexus_settings", MODE_PRIVATE)
                         .getStringSet("trusted_sites", emptySet()).orEmpty()
                     if (allowed.any { host == it || host.endsWith(".$it") }) return null
-                    if (isBlockedAdOrTrackerHost(host)) {
+                    if (NexusShieldPolicy.shouldBlock(host, adBlockingEnabled, allowed)) {
                         blockedRequests.incrementAndGet()
                         return WebResourceResponse(
                             "text/plain", "utf-8", 204, "Blocked by PAWNY Shield",
@@ -238,17 +238,6 @@ class NexusBrowserActivity : Activity() {
         }
         stateListAnimator = null
         setOnClickListener { click() }
-    }
-
-    private fun isBlockedAdOrTrackerHost(host: String): Boolean {
-        val blocked = setOf(
-            "doubleclick.net", "googlesyndication.com", "googleadservices.com",
-            "adservice.google.com", "googletagmanager.com", "googletagservices.com",
-            "adnxs.com", "adsrvr.org", "scorecardresearch.com", "quantserve.com",
-            "amazon-adsystem.com", "taboola.com", "outbrain.com", "criteo.com",
-            "moatads.com", "adsafeprotected.com", "branch.io"
-        )
-        return blocked.any { domain -> domain.isNotBlank() && (host == domain || host.endsWith(".$domain")) }
     }
 
     private fun allowCurrentSite() {
