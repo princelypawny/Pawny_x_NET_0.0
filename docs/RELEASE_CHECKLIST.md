@@ -4,7 +4,7 @@
 - [ ] Unit tests pass.
 - [ ] Debug APK assembles and verifies.
 - [ ] Signed release APK assembles using the existing user-owned keystore.
-- [ ] Both APKs report application ID `com.pawny.network`, version code `209`, version name `2.6.0`.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `210`, version name `2.6.0`.
 - [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
 - [ ] SHA-256 checksums are generated and published for both APKs.
 - [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
@@ -18,13 +18,15 @@
 
 ## On-device — target Android 11 / Infinix
 - [ ] First install and in-place update path.
-- [ ] Liquid-glass layout, crowned-pawn icon, enlarged animated hero, motion pause, bottom navigation, text contrast and small-screen layout.
+- [ ] System / light / dark themes, animated violet-cyan backdrop, crowned-pawn adaptive icon, animated hero, motion pause, bottom navigation, text contrast and small-screen layout.
 - [ ] Create, select, overwrite, delete and re-open multiple encrypted WireGuard profiles.
 - [ ] Keystore loss/corrupt vault gives a clear error without plaintext fallback.
 - [ ] WireGuard connect/disconnect, peer handshake and bidirectional traffic.
 - [ ] Wi-Fi/mobile handover, dual-SIM behaviour and captive portal reporting.
 - [ ] External VPN Super connect/disconnect/reconnect detection; confirm visible VPN transports are detected without falsely inferring app ownership.
-- [ ] Nexus keyboard Go/Search, plain-word search, URL navigation and shared-link intake from social apps.
+- [ ] Nexus back / forward / home / refresh, address search, multi-tab management and Android system back behaviour.
+- [ ] Nexus overflow menu, bookmarks, history, desktop-site request, page progress and clear-browsing-data controls.
+- [ ] Shared social links open in Nexus; direct public HTTPS media download works where exposed, and restricted/blob/segmented streams are rejected.
 - [ ] WebView Safe Browsing threat interstitial, HTTPS pages, SSL error cancellation and blocked-domain filter.
 - [ ] Ad/tracker allowlist, disable toggle, false-positive review on banking/payment/login websites.
 - [ ] Confirm social platforms that do not expose public download responses are not falsely reported as downloadable.
@@ -32,7 +34,7 @@
 - [ ] TCP and UDP DNS response diagnostics compared with a known stable connection.
 - [ ] Five-second traffic counters and per-app UID counter availability.
 - [ ] Nexus save/open/clear, 50-page / 50 MiB limits, oldest-first cleanup and recovery.
-- [ ] HTTPS download queue, background progress, failed-download retry and app-specific storage.
+- [ ] HTTPS download queue, background progress, failed-download retry, file-open action and device Downloads folder visibility (Android 10+).
 - [ ] Android 11 permissions, battery use, background lifecycle and reconnect behaviour.
 - [ ] Accessibility, screen sizes and status text readability.
 
