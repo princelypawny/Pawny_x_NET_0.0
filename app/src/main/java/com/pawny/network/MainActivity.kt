@@ -381,13 +381,20 @@ class MainActivity : ComponentActivity() {
     }
     private fun dp(n:Int) = (n * resources.displayMetrics.density).toInt()
     private fun shape(color:Int,radius:Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
+    private fun glassShape() = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(Color.rgb(37,27,64), Color.rgb(17,19,37), Color.rgb(29,22,48))
+    ).apply {
+        cornerRadius = dp(22).toFloat()
+        setStroke(dp(1), 0x669D70FF)
+    }
     private fun txt(s:String,size:Float,color:Int,bold:Boolean) = TextView(this).apply {
         text=s; textSize=size; setTextColor(color); includeFontPadding=true
         if (bold) setTypeface(typeface,Typeface.BOLD)
     }
     private fun card(root:LinearLayout) = LinearLayout(this).apply {
         orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(16),dp(16),dp(12))
-        background=shape(panel,18)
+        background=glassShape()
         layoutParams=LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) }
     }.also { root.addView(it) }
     private fun section(title:String,sub:String) = LinearLayout(this).apply {
