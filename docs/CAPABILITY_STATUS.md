@@ -39,3 +39,16 @@ A VPN cannot create internet service or make expired bundles work. A selected ap
 
 ## Release gate
 Do not label the app production-ready until CI passes and the APK is installed on target Android 11 hardware with a real compatible WireGuard server. Validate handshake/traffic, profile migration, network handover, reboot/process death, DND restoration, routing, DNS, IPv4/IPv6 and failure recovery on device.
+
+
+## Added in 2.4.0 development branch
+- Evidence-based NetworkIntelligence policy engine: maps measured TCP latency, mean timing delta, failed sample percentage and Android metered state to explicit Auto, Game, Stream, Browse and Data Saver recommendations.
+- Smart Browse activity: isolated WebView with JavaScript and DOM storage disabled by default, WebView-managed repeat-visit cache, user-triggered MHTML offline archives, saved-page list and clear action.
+- New unit tests cover metered Auto policy, weak-link classification, honest Game-mode limits and Stream-mode recommendations.
+- Original chess-glass identity: pawn above the board and four distinct higher-piece silhouettes below the glass.
+
+## Still not implemented
+- Global traffic interception, transparent cross-app compression/cache, packet-level shaping, radio/signal boosting, or carrier data bypass.
+- Direct integration with VPN Super's private throughput readout or controls; only Android VPN transport detection and best-effort app launching are available.
+- Automatic changes to streaming quality in third-party apps, game-server-specific latency, and background auto-reconnect policy selection.
+- Production validation of Smart Browse offline archives and real-device network-policy behavior.
