@@ -27,7 +27,7 @@ case "$ACTION" in
   add)
     CLIENT_ADDR="${3:-}"
     [[ -n "$WG_ENDPOINT" && "$WG_ENDPOINT" =~ ^[A-Za-z0-9.-]+$ ]] || fail "Set WG_ENDPOINT to the server's public IPv4 or DNS hostname."
-    [[ "$CLIENT_ADDR" =~ ^10\.66\.66\.(2[0-4][0-9]|[3-9][0-9]|[2-9])/32$ ]] || fail "Use an unused address in 10.66.66.2/32 through 10.66.66.254/32."
+    [[ "$CLIENT_ADDR" =~ ^10\.66\.66\.(2|[3-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-4])/32$ ]] || fail "Use an unused address in 10.66.66.2/32 through 10.66.66.254/32."
     [[ "$CLIENT_NAME" != "pawny-android" ]] || fail "pawny-android is reserved for the first profile."
     PEER_DIR="$OUT_DIR/peers/$CLIENT_NAME"
     [[ ! -e "$PEER_DIR" ]] || fail "That client name already exists. Revoke it first if this is intentional."
