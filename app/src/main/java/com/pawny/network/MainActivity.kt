@@ -385,6 +385,7 @@ class MainActivity : ComponentActivity() {
     }
     private fun refreshDashboard() = worker.execute {
         val state=runCatching { engine.state().name }.getOrDefault("UNKNOWN")
+        setVpnToggle(state == Tunnel.State.UP.name)
         val profileSummary = runCatching {
             if (vault.exists()) "${vault.selectedName()} (${vault.names().size} saved)" else "Not imported"
         }.getOrElse { "Vault unavailable: ${it.message ?: it.javaClass.simpleName}" }
@@ -400,6 +401,10 @@ class MainActivity : ComponentActivity() {
         showVpnState()
     }
     private fun show(message:String) = runOnUiThread { status.text=message }
-    override fun onResume() { super.onResume(); if(::gaming.isInitialized) gaming.restoreScreenFlag(this) }
+    override fun onResume() {
+        super.onResume()
+        if (::gaming.isInitialized) gaming.restoreScreenFlag(this)
+        if (::engine.isInitialized) refreshDashboard()
+    }
     override fun onDestroy() { worker.shutdown(); super.onDestroy() }
 }
