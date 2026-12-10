@@ -1,41 +1,53 @@
-# PAWNY X NETWORK ENGINE
+# PAWNY X NETWORK — ENGINE 2.4.1
 
-Android network utility and WireGuard VPN client foundation for Android 8.0+ (API 26+).
+Android network-intelligence app for Android 8.0+ (API 26+). The product is a network diagnostics and supported local adaptation app; VPN is an optional protection layer.
 
-## Development branch
-codex/engine-2.3.3-polish
+## Active development branch
+`codex/engine-3.0-nexus-toggle`
 
-## Build
+## Build and release
 Requires JDK 17 and Android SDK 35:
 
     gradle :app:testDebugUnitTest
     gradle :app:assembleDebug
+    gradle :app:assembleRelease
 
-GitHub Actions runs unit tests, assembles a debug APK, and publishes SHA-256 checksums. When release signing secrets are configured, it also assembles and publishes a signed release APK.
+GitHub Actions runs unit tests, assembles both APK variants, verifies the application ID and version metadata, verifies APK signatures, and publishes SHA-256 checksums. The signed release APK is the update/install package. The debug APK uses Android's debug signing key and is not interchangeable with the signed release APK.
 
-## Configure production signing (one-time)
-Create and securely retain your own Android release keystore. Do not commit it to this repository and do not share it in chat. Add these four GitHub Actions repository secrets under Settings → Secrets and variables → Actions:
+## Update compatibility
+- Stable application ID: `com.pawny.network`.
+- Current version: `2.4.1`, version code `208` (higher than 2.4.0 / 207).
+- The release workflow uses the existing user-owned `PAWNY_RELEASE_*` GitHub secrets and does not generate a new signing key.
+- To update an installed release, install the new `app-release.apk` over the existing app. Do not uninstall first: a normal signed update retains app-private settings and encrypted VPN profiles.
+- Android rejects an update if the signing certificate differs, or if the new version code is lower. If installation reports an update/signature conflict, stop and inspect the installed app's signing certificate; do not clear app data as a workaround.
+- Debug APKs are debug-signed. Install the signed release APK for the production update path.
 
-- `PAWNY_RELEASE_KEYSTORE_BASE64`: Base64-encoded keystore file
-- `PAWNY_RELEASE_STORE_PASSWORD`: keystore password
-- `PAWNY_RELEASE_KEY_ALIAS`: key alias
-- `PAWNY_RELEASE_KEY_PASSWORD`: key password
+## Implemented features
+- Liquid-glass midnight / violet / cyan dashboard and original animated chess-pawn artwork, with the line: “THE BOARD IS YOURS. MAKE EVERY MOVE COUNT.”
+- Network Autopilot diagnostics plus automatic adaptation of PAWNY Smart Browse cache policy when the default network is metered or unvalidated.
+- Game Mode session timer, TCP reachability latency/jitter/failed-sample diagnostics, and UDP DNS response timing/failure estimate.
+- Stream and Data Saver guidance, plus a persistent Smart Browse image-loading toggle to reduce browser data use.
+- Nexus Smart Browse with HTTPS/HTTP navigation, JavaScript disabled, local MHTML offline saves, 50-page / 50 MiB storage limits, oldest-first cleanup, cache statistics and empty-archive recovery.
+- Dashboard five-second device-wide RX/TX traffic-rate sample and per-app UID counters where Android exposes them.
+- Live default-network callback refresh and Android VPN-transport detection. VPN Super can be opened when visible to Android, but its private app state and throughput are not read.
+- WireGuard userspace VPN backend and up to 20 named encrypted profiles in Android Keystore-backed storage.
+- Gaming Mode with keep-screen-awake while PAWNY is foreground and optional user-authorized Priority DND with previous-setting restoration.
 
-The workflow decodes the keystore only into the temporary GitHub Actions runner, builds the signed release APK, then removes the runner after the job. If the secrets are absent, tests and debug builds still run; signed release assembly is explicitly skipped. Never use a debug key for a public production release. Back up the keystore and passwords securely: losing them can prevent future updates under the same app identity.
+## Honest platform limits
+- Android does not let an ordinary app boost radio signal, reserve carrier bandwidth, shape another app's traffic, kill arbitrary background apps, or force a Wi-Fi/mobile handover.
+- TCP failed samples are reachability failures, not true packet loss. UDP DNS response failures are application-level estimates and can be affected by resolver filtering. Neither is a substitute for packet capture or a game-server measurement.
+- Device-wide RX/TX rates are observed traffic during the sample window, not maximum line speed or a controlled speed test.
+- Nexus offline archives depend on WebView and site behaviour; they do not guarantee that every dynamic page works offline.
+- VPN transport detection does not prove a remote peer handshake, absence of DNS/IP leaks, or which VPN app owns the tunnel.
+- Android 11 physical-device acceptance, VPN Super reconnect behaviour, and visual acceptance remain release gates.
 
-## Current features
-- WireGuard userspace VPN backend (requires a valid profile and reachable compatible server).
-- Up to 20 named WireGuard profiles in an AES-256-GCM Android Keystore-backed vault.
-- Migration from the previous single encrypted profile file.
-- Network transport, VPN transport, validated-internet, captive-portal and metered-state diagnostics.
-- Optional SIM/carrier details when the user grants READ_PHONE_STATE.
-- TCP reachability samples, DNS resolution timing and visible-app per-UID traffic counters.
-- Gaming Mode with selected game, session controls, keep-screen-awake while PAWNY is foreground and optional Priority DND.
-- Nigeria-first provider directory. Provider availability and terms are third-party controlled.
+## Production signing
+Create and securely retain one Android release keystore. Do not commit it or share it in chat. Configure these GitHub Actions secrets once:
+- `PAWNY_RELEASE_KEYSTORE_BASE64`
+- `PAWNY_RELEASE_STORE_PASSWORD`
+- `PAWNY_RELEASE_KEY_ALIAS`
+- `PAWNY_RELEASE_KEY_PASSWORD`
 
-## Important limitations
-SSH/TLS profile validation is not a working SSH/TLS VPN tunnel. No tun2socks, per-app routing UI, bandwidth shaping, live game-server ping, throughput benchmark or packet-level DNS/IP leak test is implemented. WireGuard local interface UP is not proof of a remote handshake. Gaming Mode does not boost signal or guarantee lower latency.
+The workflow decodes the keystore only into the temporary GitHub Actions runner. Keep a secure backup: losing the original signing key can prevent future in-place updates.
 
-See docs/CAPABILITY_STATUS.md, docs/SECURITY.md and docs/RELEASE_CHECKLIST.md.
-
-The app does not create free mobile data, bypass carrier billing, forge carrier headers or unlock zero-rating. Never import a VPN profile from an untrusted provider.
+See `docs/CAPABILITY_STATUS.md`, `docs/SECURITY.md` and `docs/RELEASE_CHECKLIST.md`.

@@ -1,25 +1,38 @@
-# Release checklist
+# PAWNY X NETWORK 2.4.1 release checklist
 
-## Automated
-- [ ] CI green: unit tests and debug APK assembly
-- [ ] Configure the four PAWNY_RELEASE_* GitHub Actions secrets using a user-owned release keystore
-- [ ] CI signed release APK assembly succeeds
-- [ ] SHA-256 checksum generated and verified for each APK
-- [ ] No credentials, private profiles or keystore material in source/artifacts
+## Automated CI
+- [ ] Unit tests pass.
+- [ ] Debug APK assembles and verifies.
+- [ ] Signed release APK assembles using the existing user-owned keystore.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `208`, version name `2.4.1`.
+- [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
+- [ ] SHA-256 checksums are generated and published for both APKs.
+- [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
+
+## Update compatibility
+- [ ] Install the signed release APK over the currently installed PAWNY X NETWORK release without uninstalling.
+- [ ] Confirm Android accepts the update and retains app data/settings.
+- [ ] Confirm encrypted WireGuard profiles remain readable after the update.
+- [ ] If Android reports UPDATE_INCOMPATIBLE, compare installed and new signing-certificate fingerprints; do not uninstall or clear data until the cause is understood.
+- [ ] Use `app-release.apk` for production updates; debug APK is debug-signed.
 
 ## On-device — target Android 11 / Infinix
-- [ ] Install/upgrade path and existing single-profile migration
-- [ ] Create, select, overwrite, delete and re-open multiple encrypted profiles
-- [ ] Keystore loss/corrupt vault produces a clear recoverable error without plaintext fallback
-- [ ] WireGuard connect/disconnect, peer handshake and bidirectional traffic verified
-- [ ] Full IPv4 and IPv6 routes, DNS and leak checks
-- [ ] Wi-Fi/mobile handover, dual-SIM behaviour and captive portal reporting
-- [ ] Reboot, force-stop, crash and permission-revocation recovery
-- [ ] Gaming Mode start/stop and DND restoration after process death/reboot
-- [ ] Game-specific latency measured against the actual game endpoint
-- [ ] Accessibility, screen sizes and status text readability
+- [ ] First install and in-place update path.
+- [ ] Liquid-glass layout, artwork, text contrast, scrolling, and small-screen control layout.
+- [ ] Create, select, overwrite, delete and re-open multiple encrypted WireGuard profiles.
+- [ ] Keystore loss/corrupt vault gives a clear error without plaintext fallback.
+- [ ] WireGuard connect/disconnect, peer handshake and bidirectional traffic.
+- [ ] Wi-Fi/mobile handover, dual-SIM behaviour and captive portal reporting.
+- [ ] External VPN Super connect/disconnect/reconnect detection; confirm app ownership is not falsely inferred.
+- [ ] Gaming Mode start/stop, session diagnostics and DND restoration after process death/reboot.
+- [ ] TCP and UDP DNS response diagnostics compared with a known stable connection.
+- [ ] Five-second traffic counters and per-app UID counter availability.
+- [ ] Nexus save/open/clear, 50-page / 50 MiB limits, oldest-first cleanup and recovery.\n- [ ] HTTPS download queue, background progress, failed-download retry and app-specific storage.
+- [ ] Android 11 permissions, battery use, background lifecycle and reconnect behaviour.
+- [ ] Accessibility, screen sizes and status text readability.
 
-## Explicitly out of scope until implemented
-- [ ] SSH/TLS packet tunnel and tun2socks
-- [ ] Per-app VPN routing and enforceable bandwidth shaping
-- [ ] Throughput benchmark and packet-level leak diagnostics
+## Known platform limitations
+- No cross-app bandwidth shaping, forced network switching, radio boost or carrier data bypass.
+- TCP/UDP DNS response failures are diagnostics, not pure packet loss.
+- TrafficStats sample is observed traffic, not maximum throughput.
+- VPN transport detection does not prove handshake or DNS/IP leak protection.

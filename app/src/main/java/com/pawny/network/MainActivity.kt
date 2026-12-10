@@ -4,6 +4,9 @@ import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.VpnService
@@ -17,6 +20,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,18 +39,25 @@ class MainActivity : ComponentActivity() {
     private lateinit var vault: ProfileVault
     private lateinit var engine: WireGuardEngine
     private lateinit var gaming: GamingModeController
-    private val bg = Color.rgb(8,14,27)
-    private val panel = Color.rgb(17,27,46)
-    private val accent = Color.rgb(64,220,207)
-    private val white = Color.rgb(239,246,255)
-    private val muted = Color.rgb(151,169,194)
-    private val good = Color.rgb(91,224,164)
+    private lateinit var vpnToggle: Switch
+    private var syncingVpnToggle = false
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    // Original PAWNY cyber-anime palette: midnight ink, electric violet and ion cyan.
+    private val bg = Color.rgb(7,9,20)
+    private val panel = Color.rgb(20,23,43)
+    private val accent = Color.rgb(157,112,255)
+    private val white = Color.rgb(245,246,255)
+    private val muted = Color.rgb(157,166,194)
+    private val good = Color.rgb(75,224,207)
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importProfile(uri)
     }
     private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (it.resultCode == RESULT_OK) connectTunnel() else show("VPN permission was not granted.")
+        if (it.resultCode == RESULT_OK) connectTunnel() else {
+            setVpnToggle(false)
+            show("VPN permission was not granted.")
+        }
     }
     private val phonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         show(NetworkMonitor.report(this))
@@ -83,15 +94,28 @@ class MainActivity : ComponentActivity() {
         })
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14),0,0,0) }
         brand.addView(txt("PAWNY X NETWORK",21f,white,true))
-        brand.addView(txt("ENGINE 2.3.3  •  VPN / NETWORK / GAMING",10f,muted,true))
+        brand.addView(txt("NETWORK INTELLIGENCE  •  THINK AHEAD. MOVE DIFFERENT.",10f,muted,true))
         header.addView(brand)
         root.addView(header, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(18) })
+
+        // Original animated cyber-pawn artwork gives the dashboard a distinct PAWNY identity.
+        val hero = card(root).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        hero.addView(NexusCoreView(this), LinearLayout.LayoutParams(dp(174), dp(174)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(4)
+        })
+        hero.addView(txt("A PAWN CAN BE ANYTHING.",17f,white,true).apply { gravity = Gravity.CENTER })
+        hero.addView(txt("THE BOARD IS YOURS. MAKE EVERY MOVE COUNT.",9f,muted,true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(5), 0, dp(2))
+        })
 
         val dashboard = card(root)
         dashboard.addView(txt("NETWORK STATUS",11f,accent,true))
         status = txt("Checking your connection…",14f,white,false).apply { setPadding(0,dp(10),0,dp(10)) }
         dashboard.addView(status)
         dashboard.addView(btn("Refresh status",accent) { refreshDashboard() })
+        dashboard.addView(btn("Measure upload / download (5 sec)",panel) { measureThroughput() })
 
         val vpn = card(root)
         vpn.addView(section("SECURE CONNECTION","WireGuard is built into PAWNY"))
@@ -101,16 +125,38 @@ class MainActivity : ComponentActivity() {
         vpn.addView(txt("Import a .conf file from your VPN server provider. You do not need the separate WireGuard app.",12f,muted,false).apply { setPadding(0,dp(8),0,dp(10)) })
         vpn.addView(btn("Import WireGuard profile",accent) { picker.launch(arrayOf("text/*","application/octet-stream")) })
         vpn.addView(btn("Manage saved profiles",panel) { manageProfiles() })
-        vpn.addView(btn("Connect VPN",good) {
-            val consent = VpnService.prepare(this)
-            if (consent != null) vpnConsent.launch(consent) else connectTunnel()
-        })
-        vpn.addView(btn("Disconnect VPN",Color.rgb(255,125,137)) {
-            worker.execute {
-                runCatching { engine.disconnect() }
-                    .onSuccess { show("VPN disconnected.\n\n" + NetworkMonitor.report(this)); showVpnState() }
-                    .onFailure { show("Disconnect failed: " + it.message) }
+        vpnToggle = Switch(this).apply {
+            text = "VPN PROTECTION"
+            textSize = 14f
+            setTextColor(white)
+            isChecked = false
+            thumbTintList = android.content.res.ColorStateList.valueOf(good)
+            trackTintList = android.content.res.ColorStateList.valueOf(Color.rgb(65, 75, 104))
+            setPadding(0, dp(8), 0, dp(8))
+            setOnCheckedChangeListener { _, enabled ->
+                if (syncingVpnToggle) return@setOnCheckedChangeListener
+                if (enabled) {
+                    val consent = VpnService.prepare(this@MainActivity)
+                    if (consent != null) vpnConsent.launch(consent) else connectTunnel()
+                } else {
+                    worker.execute {
+                        runCatching { engine.disconnect() }
+                            .onSuccess {
+                                setVpnToggle(false)
+                                show("VPN disconnected.\n\n" + NetworkMonitor.report(this@MainActivity))
+                                showVpnState()
+                            }
+                            .onFailure {
+                                setVpnToggle(true)
+                                show("Disconnect failed: " + it.message)
+                            }
+                    }
+                }
             }
+        }
+        vpn.addView(vpnToggle, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(6)
+            bottomMargin = dp(8)
         })
 
         val game = card(root)
@@ -137,9 +183,33 @@ class MainActivity : ComponentActivity() {
             worker.execute {
                 show("Testing network reachability…")
                 val r = runCatching { NetworkProbe.run("1.1.1.1",443,5,2500) }
-                show(r.fold({ "GAMING NETWORK CHECK\n\n" + it.asText() + "\n\nTCP reachability only — not game-server ping." }, { "Check failed: " + it.message }))
+                val udp = runCatching { UdpDnsProbe.run("1.1.1.1",53,5,1500) }
+                show(r.fold({
+                    val elapsedSeconds = if (gaming.isActive && gaming.startedAtMillis > 0L)
+                        ((System.currentTimeMillis() - gaming.startedAtMillis) / 1000L).coerceAtLeast(0L) else 0L
+                    val session = if (gaming.isActive) "%02d:%02d".format(elapsedSeconds / 60L, elapsedSeconds % 60L) else "Gaming Mode inactive"
+                    "GAMING SESSION DIAGNOSTICS\nSession elapsed: $session\n\n" + it.asText() +
+                        "\n\n" + udp.fold({ result -> result.asText() }, { error -> "UDP DNS response test unavailable: ${error.message}" }) +
+                        "\n\nFailed TCP connections and UDP DNS response failures are diagnostic indicators, not pure IP packet-loss measurement or game-server ping."
+                }, { "Check failed: " + it.message }))
             }
         })
+
+        val intelligence = card(root)
+        intelligence.addView(section("NEXUS INTELLIGENCE","Adaptive guidance from measured connection quality"))
+        intelligence.addView(txt("PAWNY reads TCP and UDP DNS response diagnostics. Autopilot automatically adapts Nexus Smart Browse caching when the connection is metered or unvalidated. It does not change carrier routing, boost signal or throttle other apps.",12f,muted,false))
+        intelligence.addView(btn("Run Network Autopilot",accent) { showPolicy(NetworkIntent.AUTO) })
+        val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        modes.addView(btn("Game Mode",panel) { showPolicy(NetworkIntent.GAME) }, LinearLayout.LayoutParams(0,dp(48),1f))
+        modes.addView(btn("Stream Mode",panel) { showPolicy(NetworkIntent.STREAM) }, LinearLayout.LayoutParams(0,dp(48),1f).apply { leftMargin=dp(8) })
+        intelligence.addView(modes)
+
+        val smart = card(root)
+        smart.addView(section("SMART BROWSE  •  NEXUS CACHE","Browse and keep selected pages for offline reading"))
+        smart.addView(btn("Open Smart Browse",accent) { startActivity(Intent(this,NexusBrowserActivity::class.java)) })
+        smart.addView(btn("Data Saver policy",panel) { showPolicy(NetworkIntent.DATA_SAVER) })
+        smart.addView(btn("Open VPN Super",panel) { openVpnSuper() })
+        smart.addView(txt("VPN Super remains a separate app. Android allows one active VpnService tunnel at a time; PAWNY can detect VPN transport but cannot read its private Mbps display or control it without an official integration.",10f,muted,false))
 
         val tools = card(root)
         tools.addView(section("NETWORK TOOLS","Diagnostics and device information"))
@@ -177,7 +247,7 @@ class MainActivity : ComponentActivity() {
                 }, { "Unable to read counters: " + it.message }))
             }
         })
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.3.3\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.4.1\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         setContentView(ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg); addView(root) })
@@ -287,20 +357,68 @@ class MainActivity : ComponentActivity() {
             .setNegativeButton("Close", null)
             .show()
     }
+    private fun showPolicy(intent: NetworkIntent) = worker.execute {
+        show("Measuring connection samples…")
+        val probe = runCatching { NetworkProbe.run("1.1.1.1",443,5,2500) }.getOrNull()
+        val udpProbe = runCatching { UdpDnsProbe.run("1.1.1.1",53,5,1500) }.getOrNull()
+        val metered = runCatching {
+            val cm = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            cm.isActiveNetworkMetered
+        }.getOrDefault(true)
+        val advice = NetworkIntelligence.advise(intent, metered, probe)
+        val report = buildString {
+            append(advice.title).append("\n").append(advice.condition)
+            append("\nLatency: ").append(advice.latencyMs?.let { "$it ms" } ?: "Unavailable")
+            append("\nJitter: ").append(advice.jitterMs?.let { "$it ms" } ?: "Unavailable")
+            append("\nFailed TCP samples: ").append(advice.failedPercent?.let { "$it%" } ?: "Unavailable")
+            append("\nUDP DNS response failures: ").append(udpProbe?.failedResponsePercent?.let { "$it%" } ?: "Unavailable")
+            append("\nMetered connection: ").append(if(advice.metered) "Yes" else "No / unknown")
+            append("\n\n").append(udpProbe?.asText() ?: "UDP DNS response test unavailable")
+            append("\n\nRECOMMENDED MOVES")
+            advice.actions.forEachIndexed { index, action -> append("\n").append(index + 1).append(". ").append(action) }
+            append("\n\nThese are recommendations, not packet shaping or a guaranteed speed boost.")
+        }
+        show(report)
+    }
+    private fun openVpnSuper() {
+        val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+        val match = apps.firstOrNull { app ->
+            val label = packageManager.getApplicationLabel(app).toString().lowercase()
+            label.contains("vpn super") || app.packageName.lowercase().contains("vpn.super")
+        }
+        val launch = match?.let { packageManager.getLaunchIntentForPackage(it.packageName) }
+        if (launch != null) runCatching { startActivity(launch) }
+            .onFailure { show("Could not open VPN Super: " + it.message) }
+        else show("VPN Super was not found among launchable apps. Open it manually, connect there, then return to PAWNY.")
+    }
     private fun openExternal(url:String) {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
             .onFailure { show("Unable to open provider page: " + (it.message ?: "No browser available")) }
     }
     private fun dp(n:Int) = (n * resources.displayMetrics.density).toInt()
     private fun shape(color:Int,radius:Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
+    private fun glassShape() = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(0xEE30204F.toInt(), 0xE610172C.toInt(), 0xE9231A40.toInt())
+    ).apply {
+        cornerRadius = dp(24).toFloat()
+        setStroke(dp(1), 0x8865E8E0.toInt())
+    }
     private fun txt(s:String,size:Float,color:Int,bold:Boolean) = TextView(this).apply {
         text=s; textSize=size; setTextColor(color); includeFontPadding=true
         if (bold) setTypeface(typeface,Typeface.BOLD)
     }
     private fun card(root:LinearLayout) = LinearLayout(this).apply {
-        orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(16),dp(16),dp(12))
-        background=shape(panel,18)
-        layoutParams=LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) }
+        orientation=LinearLayout.VERTICAL
+        setPadding(dp(16),dp(16),dp(16),dp(12))
+        background=glassShape()
+        elevation=dp(8).toFloat()
+        clipToOutline=true
+        layoutParams=LinearLayout.LayoutParams(-1,-2).apply {
+            bottomMargin=dp(16)
+            leftMargin=dp(1)
+            rightMargin=dp(1)
+        }
     }.also { root.addView(it) }
     private fun section(title:String,sub:String) = LinearLayout(this).apply {
         orientation=LinearLayout.VERTICAL
@@ -310,7 +428,16 @@ class MainActivity : ComponentActivity() {
     private fun btn(s:String,color:Int,action:()->Unit) = Button(this).apply {
         text=s; textSize=12f; isAllCaps=false; typeface=Typeface.DEFAULT_BOLD
         setTextColor(if(color==accent || color==good || color==Color.rgb(255,184,108)) bg else white)
-        background=shape(color,12); minHeight=dp(46); stateListAnimator=null
+        background=GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            if (color==accent) intArrayOf(0xFFB18AFF.toInt(),0xFF8051E8.toInt())
+            else if (color==good) intArrayOf(0xFF80F1E5.toInt(),0xFF36BDAF.toInt())
+            else intArrayOf(0xFF392957.toInt(),0xFF211B38.toInt())
+        ).apply {
+            cornerRadius=dp(14).toFloat()
+            setStroke(dp(1),if(color==panel) 0x665F6688 else 0x557FFFFF)
+        }
+        minHeight=dp(46); stateListAnimator=null; elevation=dp(2).toFloat()
         layoutParams=LinearLayout.LayoutParams(-1,dp(48)).apply { bottomMargin=dp(8) }
         setOnClickListener { action() }
     }
@@ -334,17 +461,29 @@ class MainActivity : ComponentActivity() {
             show(if(engine.state()==Tunnel.State.UP)
                 "WireGuard interface is UP. Verify the remote peer handshake and internet traffic before relying on it.\n\n" + NetworkMonitor.report(this)
             else "The backend did not report an active tunnel.")
+            setVpnToggle(engine.state() == Tunnel.State.UP)
             showVpnState()
-        } catch(e:Exception) { show("Connect failed: " + (e.message ?: e.javaClass.simpleName)) }
+        } catch(e:Exception) {
+            setVpnToggle(false)
+            show("Connect failed: " + (e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    private fun setVpnToggle(checked: Boolean) = runOnUiThread {
+        if (!::vpnToggle.isInitialized) return@runOnUiThread
+        syncingVpnToggle = true
+        vpnToggle.isChecked = checked
+        syncingVpnToggle = false
     }
     private fun showVpnState() = runOnUiThread {
         vpnStatus.text = runCatching {
-            if (vault.exists()) "ACTIVE  •  ${vault.selectedName()}  •  ${vault.names().size} saved profile(s)  •  encrypted locally"
+            if (vault.exists()) "SELECTED  •  ${vault.selectedName()}  •  ${vault.names().size} saved profile(s)  •  encrypted locally"
             else "NO PROFILE IMPORTED  •  Import a WireGuard .conf file"
         }.getOrElse { "PROFILE VAULT ERROR  •  ${it.message ?: it.javaClass.simpleName}" }
     }
     private fun refreshDashboard() = worker.execute {
         val state=runCatching { engine.state().name }.getOrDefault("UNKNOWN")
+        setVpnToggle(state == Tunnel.State.UP.name)
         val profileSummary = runCatching {
             if (vault.exists()) "${vault.selectedName()} (${vault.names().size} saved)" else "Not imported"
         }.getOrElse { "Vault unavailable: ${it.message ?: it.javaClass.simpleName}" }
@@ -359,7 +498,62 @@ class MainActivity : ComponentActivity() {
         show(dashboard)
         showVpnState()
     }
+
+    private fun measureThroughput() = worker.execute {
+        val beforeRx = android.net.TrafficStats.getTotalRxBytes()
+        val beforeTx = android.net.TrafficStats.getTotalTxBytes()
+        if (beforeRx < 0L || beforeTx < 0L) {
+            show("Device-wide traffic counters are unavailable on this Android build.")
+            return@execute
+        }
+        show("Measuring actual device traffic for 5 seconds… Keep normal network activity running.")
+        Thread.sleep(5_000L)
+        val afterRx = android.net.TrafficStats.getTotalRxBytes()
+        val afterTx = android.net.TrafficStats.getTotalTxBytes()
+        if (afterRx < beforeRx || afterTx < beforeTx) {
+            show("Traffic counters reset during measurement. Retry the 5-second test.")
+            return@execute
+        }
+        val down = (afterRx - beforeRx) / 5.0
+        val up = (afterTx - beforeTx) / 5.0
+        fun rate(bytesPerSecond: Double): String {
+            val bits = bytesPerSecond * 8.0
+            return if (bits >= 1_000_000.0) "%.2f Mbps".format(java.util.Locale.US, bits / 1_000_000.0)
+            else "%.0f Kbps".format(java.util.Locale.US, bits / 1_000.0)
+        }
+        show("LIVE DEVICE TRAFFIC • 5 SECOND SAMPLE\n\nDownload: ${rate(down)}\nUpload: ${rate(up)}\n\nThese are measured device-wide traffic rates during the sample, not maximum line speed or a carrier speed test.")
+    }
+
     private fun show(message:String) = runOnUiThread { status.text=message }
-    override fun onResume() { super.onResume(); if(::gaming.isInitialized) gaming.restoreScreenFlag(this) }
+
+    override fun onStart() {
+        super.onStart()
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        if (networkCallback == null) {
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) { refreshDashboard() }
+                override fun onLost(network: Network) { refreshDashboard() }
+                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                    refreshDashboard()
+                }
+            }
+            networkCallback = callback
+            runCatching { cm.registerDefaultNetworkCallback(callback) }
+                .onFailure { show("Live network monitoring unavailable: ${it.message}") }
+        }
+    }
+
+    override fun onStop() {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        networkCallback?.let { callback -> runCatching { cm.unregisterNetworkCallback(callback) } }
+        networkCallback = null
+        super.onStop()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::gaming.isInitialized) gaming.restoreScreenFlag(this)
+        if (::engine.isInitialized) refreshDashboard()
+    }
     override fun onDestroy() { worker.shutdown(); super.onDestroy() }
 }
