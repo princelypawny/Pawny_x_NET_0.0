@@ -50,3 +50,19 @@ A genuinely Nigeria-hosted endpoint requires a free local host with a publicly r
 5. Device public IP and DNS checks confirm the intended tunnel behavior.
 6. Wi-Fi/mobile-data reconnect tests pass.
 7. No production release claim until real-device tunnel verification is complete.
+
+
+## 2.4.0 visual and product direction
+- The app is a network-intelligence controller; VPN Protection is one optional capability.
+- Replace character / anime-style imagery with a plain chess-glass concept: one pawn above a reflective glass chessboard; its reflection becomes multiple stronger pieces (queen, rook, bishop and knight) to communicate potential.
+- Brand line: “A PAWN CAN BE ANYTHING.” Supporting line: “THE BOARD IS YOURS. MAKE EVERY MOVE COUNT.”
+- Use liquid-glass cards: deep black / aubergine gradients, restrained violet edge lighting, subtle cyan status accents, rounded translucent surfaces and soft elevation. Keep layouts clean and thumb-friendly; do not turn the dashboard into a dense text menu.
+- Nexus Intelligence evaluates measured TCP latency, timing variation and failed sample rate, then recommends policies for automatic, game, stream and data-saver intent.
+- Smart Browse uses Android WebView's own best-effort cache and explicit offline archives. This cache is browser-scoped; it does not cache arbitrary HTTPS traffic from other apps.
+- VPN Super remains external. Android only permits one active VpnService tunnel at a time; no undocumented control API or private throughput display access is assumed.
+
+## 2.4.0 capability boundaries
+- Autopilot recommendations do not yet apply global packet shaping, radio tuning, app killing or carrier-level optimization.
+- Game / Stream modes guide user choices; they do not guarantee ping, reserve bandwidth or modify third-party app quality settings.
+- WebView cache is limited to Smart Browse and depends on website cache headers. Offline archive is user-triggered and may not preserve every dynamic page.
+- Live throughput benchmarking, background network handover automation, and provider API integration remain future work requiring measured implementation and testing.
