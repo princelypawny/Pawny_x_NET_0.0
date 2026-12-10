@@ -13,7 +13,7 @@ Official references:
 - https://docs.oracle.com/en-us/iaas/Content/Network/Tasks/managingpublicIPs.htm
 - https://docs.oracle.com/en/learn/cloud_free_tier/
 
-Oracle's current public-region list includes Johannesburg (South Africa), but not Nigeria. For a Nigeria-first test, check whether Johannesburg can be selected as the tenancy home region and whether Always Free capacity is available there; then measure latency from the user's MTN/Airtel/Glo/9mobile connection. If Johannesburg is unavailable for the account or lacks free capacity, compare Mumbai and Singapore. Do not assume the geographically closest region has the lowest carrier-specific latency, and never label any of these foreign endpoints as Nigerian. A genuinely Lagos-hosted server requires a free local host with a public/reachable IP and inbound UDP, or a sponsor/partner; CGNAT or carrier filtering can prevent home hosting. A genuinely Lagos-hosted server requires a free local host with a public/reachable IP and inbound UDP, or a sponsor/partner; CGNAT or carrier filtering can prevent home hosting.
+Oracle's current public-region list includes Johannesburg (South Africa), but not Nigeria. For a Nigeria-first test, check whether Johannesburg can be selected as the tenancy home region and whether Always Free capacity is available there; then measure latency from the user's MTN/Airtel/Glo/9mobile connection. If Johannesburg is unavailable for the account or lacks free capacity, compare Mumbai and Singapore. Do not assume the geographically closest region has the lowest carrier-specific latency, and never label any of these foreign endpoints as Nigerian. A genuinely Lagos-hosted server requires a free local host with a public/reachable IP and inbound UDP, or a sponsor/partner; CGNAT or carrier filtering can prevent home hosting.
 
 Oracle signup may require a payment card for identity verification. Do not upgrade to Pay As You Go, enable paid resources, or accept paid shapes. If the console cannot clearly guarantee Always Free eligibility, stop before creating the resource.
 
@@ -38,7 +38,7 @@ Oracle signup may require a payment card for identity verification. Do not upgra
 - Generates a server key, one Android client key and a preshared key locally.
 - Enables IPv4 forwarding and NAT for the WireGuard subnet.
 - Opens UDP 51820 in UFW only if UFW is already active.
-- Creates a full-tunnel IPv4 client config and starts wg-quick.
+- Creates an IPv4 full-tunnel client config and starts wg-quick. IPv6 is not routed by this initial bootstrap; IPv6-capable networks may still use the device's native IPv6 path. Do not describe this initial profile as IPv6 leak-protected.
 - Stores all keys and the client config under root-only permissions in /root/pawny-wireguard.
 
 The cloud firewall must still be configured in the cloud console. The script intentionally does not create cloud resources, change billing plans, or expose SSH.
@@ -49,4 +49,5 @@ The cloud firewall must still be configured in the cloud console. The script int
 - This initial bootstrap provisions one client only. Before public release, implement per-device key issuance/revocation, client isolation, server monitoring, backups, rate/abuse controls and a secure profile delivery flow.
 - Do not reuse one client profile across customers. If a profile leaks, revoke that peer and issue a new one.
 - No free tier promises permanent uptime or a Nigerian exit IP. Free compute can be reclaimed or capacity-constrained.
+- The installer refuses to overwrite an existing WireGuard config or private keys. Back up and deliberately remove an existing installation before a fresh bootstrap.
 - Never enable paid resources. Set cloud budget alerts if available, but alerts are not a hard spending cap.
