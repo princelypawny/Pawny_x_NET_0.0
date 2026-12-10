@@ -150,8 +150,7 @@ class NexusBrowserActivity : Activity() {
                     val host = uri.host?.lowercase(Locale.US)?.trimEnd('.') ?: return null
                     val allowed = getSharedPreferences("nexus_settings", MODE_PRIVATE)
                         .getStringSet("trusted_sites", emptySet()).orEmpty()
-                    if (allowed.any { host == it || host.endsWith(".$it") }) return null
-                    if (NexusShieldPolicy.shouldBlock(host, adBlockingEnabled, allowed)) {
+                                        if (NexusShieldPolicy.shouldBlock(host, adBlockingEnabled, allowed)) {
                         blockedRequests.incrementAndGet()
                         return WebResourceResponse(
                             "text/plain", "utf-8", 204, "Blocked by PAWNY Shield",
