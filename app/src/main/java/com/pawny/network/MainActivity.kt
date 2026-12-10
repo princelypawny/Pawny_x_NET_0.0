@@ -94,6 +94,18 @@ class MainActivity : ComponentActivity() {
         header.addView(brand)
         root.addView(header, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(18) })
 
+        // Original animated cyber-pawn artwork gives the dashboard a distinct PAWNY identity.
+        val hero = card(root).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        hero.addView(NexusCoreView(this), LinearLayout.LayoutParams(dp(174), dp(174)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(4)
+        })
+        hero.addView(txt("NEXUS CORE",17f,white,true).apply { gravity = Gravity.CENTER })
+        hero.addView(txt("OWN YOUR CONNECTION  •  STAY IN CONTROL",9f,muted,true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(5), 0, dp(2))
+        })
+
         val dashboard = card(root)
         dashboard.addView(txt("NETWORK STATUS",11f,accent,true))
         status = txt("Checking your connection…",14f,white,false).apply { setPadding(0,dp(10),0,dp(10)) }
