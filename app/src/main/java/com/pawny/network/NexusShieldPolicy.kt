@@ -23,14 +23,15 @@ object NexusShieldPolicy {
         "branch.io"
     )
 
+    private val publicSuffixes = setOf(
+        "com", "net", "org", "edu", "gov", "co", "uk", "ng",
+        "co.uk", "org.uk", "com.ng", "net.ng", "org.ng", "edu.ng", "gov.ng"
+    )
+
     fun shouldBlock(host: String?, enabled: Boolean, trustedSites: Set<String>): Boolean {
         if (!enabled) return false
         val normalized = host?.trim()?.trimEnd('.')?.lowercase(Locale.US).orEmpty()
         if (normalized.isBlank()) return false
-        val publicSuffixes = setOf(
-            "com", "net", "org", "edu", "gov", "co", "uk", "ng",
-            "co.uk", "org.uk", "com.ng", "net.ng", "org.ng", "edu.ng", "gov.ng"
-        )
         val trusted = trustedSites.any {
             val domain = it.trim().trimEnd('.').lowercase(Locale.US)
             domain.contains('.') && domain !in publicSuffixes &&
