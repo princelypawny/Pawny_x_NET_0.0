@@ -29,5 +29,11 @@ object NexusCachePolicy {
         return evictions
     }
 
+    /** Android's link bandwidth is an estimate; unknown (0) must not be treated as slow. */
+    fun shouldUseCacheFirst(metered: Boolean, validated: Boolean, downstreamKbps: Int?): Boolean {
+        val estimatedSlowLink = downstreamKbps?.let { it in 1..1500 } == true
+        return metered || !validated || estimatedSlowLink
+    }
+
     fun isUsableArchive(sizeBytes: Long): Boolean = sizeBytes > 0L
 }
