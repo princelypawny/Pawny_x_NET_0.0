@@ -17,6 +17,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,18 +36,24 @@ class MainActivity : ComponentActivity() {
     private lateinit var vault: ProfileVault
     private lateinit var engine: WireGuardEngine
     private lateinit var gaming: GamingModeController
-    private val bg = Color.rgb(8,14,27)
-    private val panel = Color.rgb(17,27,46)
-    private val accent = Color.rgb(64,220,207)
-    private val white = Color.rgb(239,246,255)
-    private val muted = Color.rgb(151,169,194)
-    private val good = Color.rgb(91,224,164)
+    private lateinit var vpnToggle: Switch
+    private var syncingVpnToggle = false
+    // Original PAWNY cyber-anime palette: midnight ink, electric violet and ion cyan.
+    private val bg = Color.rgb(7,9,20)
+    private val panel = Color.rgb(20,23,43)
+    private val accent = Color.rgb(157,112,255)
+    private val white = Color.rgb(245,246,255)
+    private val muted = Color.rgb(157,166,194)
+    private val good = Color.rgb(75,224,207)
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importProfile(uri)
     }
     private val vpnConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (it.resultCode == RESULT_OK) connectTunnel() else show("VPN permission was not granted.")
+        if (it.resultCode == RESULT_OK) connectTunnel() else {
+            setVpnToggle(false)
+            show("VPN permission was not granted.")
+        }
     }
     private val phonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         show(NetworkMonitor.report(this))
@@ -83,7 +90,7 @@ class MainActivity : ComponentActivity() {
         })
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14),0,0,0) }
         brand.addView(txt("PAWNY X NETWORK",21f,white,true))
-        brand.addView(txt("ENGINE 2.3.3  •  VPN / NETWORK / GAMING",10f,muted,true))
+        brand.addView(txt("NEXUS EDITION  •  VPN / NETWORK / GAMING",10f,muted,true))
         header.addView(brand)
         root.addView(header, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(18) })
 
@@ -101,16 +108,38 @@ class MainActivity : ComponentActivity() {
         vpn.addView(txt("Import a .conf file from your VPN server provider. You do not need the separate WireGuard app.",12f,muted,false).apply { setPadding(0,dp(8),0,dp(10)) })
         vpn.addView(btn("Import WireGuard profile",accent) { picker.launch(arrayOf("text/*","application/octet-stream")) })
         vpn.addView(btn("Manage saved profiles",panel) { manageProfiles() })
-        vpn.addView(btn("Connect VPN",good) {
-            val consent = VpnService.prepare(this)
-            if (consent != null) vpnConsent.launch(consent) else connectTunnel()
-        })
-        vpn.addView(btn("Disconnect VPN",Color.rgb(255,125,137)) {
-            worker.execute {
-                runCatching { engine.disconnect() }
-                    .onSuccess { show("VPN disconnected.\n\n" + NetworkMonitor.report(this)); showVpnState() }
-                    .onFailure { show("Disconnect failed: " + it.message) }
+        vpnToggle = Switch(this).apply {
+            text = "VPN PROTECTION"
+            textSize = 14f
+            setTextColor(white)
+            isChecked = false
+            thumbTintList = android.content.res.ColorStateList.valueOf(good)
+            trackTintList = android.content.res.ColorStateList.valueOf(Color.rgb(65, 75, 104))
+            setPadding(0, dp(8), 0, dp(8))
+            setOnCheckedChangeListener { _, enabled ->
+                if (syncingVpnToggle) return@setOnCheckedChangeListener
+                if (enabled) {
+                    val consent = VpnService.prepare(this@MainActivity)
+                    if (consent != null) vpnConsent.launch(consent) else connectTunnel()
+                } else {
+                    worker.execute {
+                        runCatching { engine.disconnect() }
+                            .onSuccess {
+                                setVpnToggle(false)
+                                show("VPN disconnected.\n\n" + NetworkMonitor.report(this@MainActivity))
+                                showVpnState()
+                            }
+                            .onFailure {
+                                setVpnToggle(true)
+                                show("Disconnect failed: " + it.message)
+                            }
+                    }
+                }
             }
+        }
+        vpn.addView(vpnToggle, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(6)
+            bottomMargin = dp(8)
         })
 
         val game = card(root)
@@ -334,8 +363,19 @@ class MainActivity : ComponentActivity() {
             show(if(engine.state()==Tunnel.State.UP)
                 "WireGuard interface is UP. Verify the remote peer handshake and internet traffic before relying on it.\n\n" + NetworkMonitor.report(this)
             else "The backend did not report an active tunnel.")
+            setVpnToggle(engine.state() == Tunnel.State.UP)
             showVpnState()
-        } catch(e:Exception) { show("Connect failed: " + (e.message ?: e.javaClass.simpleName)) }
+        } catch(e:Exception) {
+            setVpnToggle(false)
+            show("Connect failed: " + (e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    private fun setVpnToggle(checked: Boolean) = runOnUiThread {
+        if (!::vpnToggle.isInitialized) return@runOnUiThread
+        syncingVpnToggle = true
+        vpnToggle.isChecked = checked
+        syncingVpnToggle = false
     }
     private fun showVpnState() = runOnUiThread {
         vpnStatus.text = runCatching {
