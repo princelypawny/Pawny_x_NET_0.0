@@ -111,6 +111,7 @@ class MainActivity : ComponentActivity() {
         status = txt("Checking your connection…",14f,white,false).apply { setPadding(0,dp(10),0,dp(10)) }
         dashboard.addView(status)
         dashboard.addView(btn("Refresh status",accent) { refreshDashboard() })
+        dashboard.addView(btn("Measure upload / download (5 sec)",panel) { measureThroughput() })
 
         val vpn = card(root)
         vpn.addView(section("SECURE CONNECTION","WireGuard is built into PAWNY"))
@@ -466,6 +467,32 @@ class MainActivity : ComponentActivity() {
         show(dashboard)
         showVpnState()
     }
+
+    private fun measureThroughput() = worker.execute {
+        val beforeRx = android.net.TrafficStats.getTotalRxBytes()
+        val beforeTx = android.net.TrafficStats.getTotalTxBytes()
+        if (beforeRx < 0L || beforeTx < 0L) {
+            show("Device-wide traffic counters are unavailable on this Android build.")
+            return@execute
+        }
+        show("Measuring actual device traffic for 5 seconds… Keep normal network activity running.")
+        Thread.sleep(5_000L)
+        val afterRx = android.net.TrafficStats.getTotalRxBytes()
+        val afterTx = android.net.TrafficStats.getTotalTxBytes()
+        if (afterRx < beforeRx || afterTx < beforeTx) {
+            show("Traffic counters reset during measurement. Retry the 5-second test.")
+            return@execute
+        }
+        val down = (afterRx - beforeRx) / 5.0
+        val up = (afterTx - beforeTx) / 5.0
+        fun rate(bytesPerSecond: Double): String {
+            val bits = bytesPerSecond * 8.0
+            return if (bits >= 1_000_000.0) "%.2f Mbps".format(java.util.Locale.US, bits / 1_000_000.0)
+            else "%.0f Kbps".format(java.util.Locale.US, bits / 1_000.0)
+        }
+        show("LIVE DEVICE TRAFFIC • 5 SECOND SAMPLE\n\nDownload: ${rate(down)}\nUpload: ${rate(up)}\n\nThese are measured device-wide traffic rates during the sample, not maximum line speed or a carrier speed test.")
+    }
+
     private fun show(message:String) = runOnUiThread { status.text=message }
     override fun onResume() {
         super.onResume()
