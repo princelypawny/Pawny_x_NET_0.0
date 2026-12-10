@@ -195,8 +195,10 @@ class NexusBrowserActivity : Activity() {
         address.setText("https://")
         if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
             val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
-            if (sharedText.startsWith("https://", true) || sharedText.startsWith("http://", true)) {
-                address.setText(sharedText)
+            val sharedUrl = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
+                .find(sharedText)?.value?.trimEnd(')', ']', '.', ',')
+            if (!sharedUrl.isNullOrBlank()) {
+                address.setText(sharedUrl)
                 loadAddress()
                 note.text = "Shared link opened in Nexus. Platform-protected or non-public media may not be downloadable; only normal public download responses are saved."
             }
