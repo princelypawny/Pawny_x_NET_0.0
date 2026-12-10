@@ -33,7 +33,8 @@ object NetworkIntelligence {
             NetworkIntent.GAME -> listOf(
                 "Keep Gaming Mode active; use optional DND only with your permission.",
                 "Pause downloads you started in PAWNY or other apps manually.",
-                "Compare results against the actual game server; this probe is only TCP reachability."
+                "Compare results against the actual game server; this probe is only TCP reachability.",
+                "PAWNY cannot shape other apps traffic or reserve carrier bandwidth; Android does not expose that control to ordinary apps."
             )
             NetworkIntent.STREAM -> listOf(
                 "Prefer a stable Wi-Fi link when available.",
