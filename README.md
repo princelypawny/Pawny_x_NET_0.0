@@ -37,7 +37,7 @@ The workflow decodes the keystore only into the temporary GitHub Actions runner,
 
 A first-party Ubuntu/Debian server bootstrap is available at `server/install-pawny-wg-server.sh`. It creates a WireGuard server keypair, one Android peer, IPv4 forwarding/NAT and a root-only client profile. See [the zero-budget deployment guide](docs/OWN_SERVER_ZERO_BUDGET.md).
 
-The server script does not create cloud resources or configure cloud firewalls. Only deploy resources explicitly marked Always Free eligible; do not enable paid upgrades. No Nigerian cloud region is assumed: Johannesburg is the first region to test for Nigeria-facing latency, with other regions as fallbacks. A foreign region must never be labelled as a Nigerian exit.
+The server bootstrap does not create cloud resources or configure cloud firewalls. `server/manage-pawny-wg-peer.sh` supports administrator-side per-device peer enrollment and revocation, with separate keys and profiles for each device. Only deploy resources explicitly marked Always Free eligible; do not enable paid upgrades. No Nigerian cloud region is assumed: Johannesburg is the first region to test for Nigeria-facing latency, with other regions as fallbacks. A foreign region must never be labelled as a Nigerian exit.
 
 The initial server profile routes IPv4 only. IPv6 traffic is not covered by this first bootstrap, so do not claim IPv6 leak protection.
 
