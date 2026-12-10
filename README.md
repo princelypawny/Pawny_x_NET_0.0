@@ -33,6 +33,18 @@ The workflow decodes the keystore only into the temporary GitHub Actions runner,
 - Gaming Mode with selected game, session controls, keep-screen-awake while PAWNY is foreground and optional Priority DND.
 - Nigeria-first provider directory. Provider availability and terms are third-party controlled.
 
+## PAWNY self-hosted WireGuard server
+
+A first-party Ubuntu/Debian server bootstrap is available at `server/install-pawny-wg-server.sh`. It creates a WireGuard server keypair, one Android peer, IPv4 forwarding/NAT and a root-only client profile. See [the zero-budget deployment guide](docs/OWN_SERVER_ZERO_BUDGET.md).
+
+The server script does not create cloud resources or configure cloud firewalls. Only deploy resources explicitly marked Always Free eligible; do not enable paid upgrades. No Nigerian cloud region is assumed: Johannesburg is the first region to test for Nigeria-facing latency, with other regions as fallbacks. A foreign region must never be labelled as a Nigerian exit.
+
+The initial server profile routes IPv4 only. IPv6 traffic is not covered by this first bootstrap, so do not claim IPv6 leak protection.
+
+## Nexus UI direction
+
+The Nexus UI uses a midnight / electric-violet / ion-cyan palette and a compact VPN Protection toggle rather than separate oversized connect/disconnect actions. Gaming Mode and its user-authorized DND save/restore logic are preserved; DND behavior must pass real-device regression testing before release.
+
 ## Important limitations
 SSH/TLS profile validation is not a working SSH/TLS VPN tunnel. No tun2socks, per-app routing UI, bandwidth shaping, live game-server ping, throughput benchmark or packet-level DNS/IP leak test is implemented. WireGuard local interface UP is not proof of a remote handshake. Gaming Mode does not boost signal or guarantee lower latency.
 
