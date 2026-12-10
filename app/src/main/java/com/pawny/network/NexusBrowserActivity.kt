@@ -25,6 +25,11 @@ class NexusBrowserActivity : Activity() {
     private val violet = Color.rgb(157, 112, 255)
     private val offlineVaultDir by lazy { File(filesDir, "nexus_cache").apply { mkdirs() } }
 
+    companion object {
+        private const val MAX_CACHE_FILES = 50
+        private const val MAX_CACHE_BYTES = 50L * 1024L * 1024L
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = ink
@@ -54,6 +59,8 @@ class NexusBrowserActivity : Activity() {
         actions.addView(action("GO") { loadAddress() })
         actions.addView(action("SAVE OFFLINE") { saveOfflineCopy() })
         actions.addView(action("SAVED") { showSavedPages() })
+        actions.addView(action("CACHE INFO") { showCacheStats() })
+        actions.addView(action("RECOVER") { recoverCache() })
         root.addView(actions)
         note = TextView(this).apply {
             text = "Repeat-visit cache is managed by Android WebView. Offline copies are saved only when you tap SAVE OFFLINE."
@@ -99,14 +106,29 @@ class NexusBrowserActivity : Activity() {
         val file = File(offlineVaultDir, "page_$stamp.mht")
         web.saveWebArchive(file.absolutePath, false) { path ->
             runOnUiThread {
-                note.text = if (path != null) "Saved offline copy: ${File(path).name}" else "This page could not be archived."
+                if (path == null) {
+                    note.text = "This page could not be archived. Check that the page finished loading, then retry."
+                } else {
+                    val saved = File(path)
+                    if (!saved.isFile || saved.length() <= 0L) {
+                        saved.delete()
+                        note.text = "Archive recovery: the browser returned an empty file; it was discarded. Retry after the page loads."
+                    } else if (saved.length() > MAX_CACHE_BYTES) {
+                        saved.delete()
+                        note.text = "Page exceeds the 50 MiB offline-cache limit and was not kept."
+                    } else {
+                        enforceCacheLimits(saved)
+                        note.text = "Saved offline copy: ${saved.name} • ${formatBytes(saved.length())}. " +
+                            "Oldest saved pages are removed automatically when the 50-page / 50 MiB limit is reached."
+                    }
+                }
             }
         }
     }
 
     private fun showSavedPages() {
         val files = offlineVaultDir.listFiles()
-            ?.filter { it.isFile && it.extension.equals("mht", ignoreCase = true) }
+            ?.filter { it.isFile && it.extension.equals("mht", ignoreCase = true) && it.length() > 0L }
             ?.sortedByDescending { it.lastModified() }
             .orEmpty()
         if (files.isEmpty()) { note.text = "No offline pages saved yet."; return }
@@ -125,6 +147,54 @@ class NexusBrowserActivity : Activity() {
             }
             .setNegativeButton("Close", null)
             .show()
+    }
+
+
+    private fun showCacheStats() {
+        val files = offlineVaultDir.listFiles()
+            ?.filter { it.isFile && it.extension.equals("mht", ignoreCase = true) }
+            .orEmpty()
+        val bytes = files.sumOf { it.length() }
+        note.text = "NEXUS CACHE\n${files.size} / $MAX_CACHE_FILES saved pages\n" +
+            "${formatBytes(bytes)} / ${formatBytes(MAX_CACHE_BYTES)} used\n" +
+            "Private app storage • archives are saved only when you tap SAVE OFFLINE."
+    }
+
+    private fun recoverCache() {
+        val files = offlineVaultDir.listFiles()
+            ?.filter { it.isFile && it.extension.equals("mht", ignoreCase = true) }
+            .orEmpty()
+        val empty = files.filter { it.length() <= 0L }
+        empty.forEach { it.delete() }
+        enforceCacheLimits()
+        val remaining = offlineVaultDir.listFiles()
+            ?.count { it.isFile && it.extension.equals("mht", ignoreCase = true) } ?: 0
+        note.text = "CACHE RECOVERY COMPLETE\nRemoved ${empty.size} empty archive(s).\n" +
+            "$remaining saved page(s) remain. Use CACHE INFO to inspect storage."
+    }
+
+    private fun enforceCacheLimits(protected: File? = null) {
+        val files = offlineVaultDir.listFiles()
+            ?.filter { it.isFile && it.extension.equals("mht", ignoreCase = true) }
+            ?.sortedBy { it.lastModified() }
+            ?.toMutableList() ?: return
+        var total = files.sumOf { it.length() }
+        var count = files.size
+        for (file in files) {
+            if (count <= MAX_CACHE_FILES && total <= MAX_CACHE_BYTES) break
+            if (protected != null && file.absolutePath == protected.absolutePath) continue
+            val size = file.length()
+            if (file.delete()) {
+                total -= size
+                count--
+            }
+        }
+    }
+
+    private fun formatBytes(value: Long): String = when {
+        value < 1024L -> "$value B"
+        value < 1024L * 1024L -> "%.1f KiB".format(Locale.US, value / 1024.0)
+        else -> "%.1f MiB".format(Locale.US, value / (1024.0 * 1024.0))
     }
 
     override fun onDestroy() {
