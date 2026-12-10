@@ -93,6 +93,7 @@ class NexusBrowserActivity : Activity() {
         private const val MENU_CACHE = 14
         private const val MENU_RECOVER = 15
         private const val MENU_SHARE = 16
+        private const val MENU_CLEAR_DATA = 17
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -334,6 +335,7 @@ class NexusBrowserActivity : Activity() {
         popup.menu.add(Menu.NONE, MENU_CACHE, Menu.NONE, "Cache statistics")
         popup.menu.add(Menu.NONE, MENU_RECOVER, Menu.NONE, "Recover cache")
         popup.menu.add(Menu.NONE, MENU_SHARE, Menu.NONE, "Share page")
+        popup.menu.add(Menu.NONE, MENU_CLEAR_DATA, Menu.NONE, "Clear browsing data")
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 MENU_NEW_TAB -> createTab(null)
@@ -352,6 +354,7 @@ class NexusBrowserActivity : Activity() {
                 MENU_CACHE -> showCacheStats()
                 MENU_RECOVER -> recoverCache()
                 MENU_SHARE -> shareCurrentPage()
+                MENU_CLEAR_DATA -> clearBrowsingData()
             }
             true
         }
@@ -453,6 +456,26 @@ class NexusBrowserActivity : Activity() {
         val url = web.url ?: return
         val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, url) }
         startActivity(Intent.createChooser(send, "Share page"))
+    }
+
+    private fun clearBrowsingData() {
+        AlertDialog.Builder(this)
+            .setTitle("CLEAR BROWSING DATA")
+            .setMessage("Clear page cache, cookies, form data and browsing history? Bookmarks, downloads and offline pages will remain.")
+            .setPositiveButton("Clear data") { _, _ ->
+                tabs.forEach { tab ->
+                    tab.clearCache(true)
+                    tab.clearHistory()
+                    tab.clearFormData()
+                }
+                android.webkit.CookieManager.getInstance().removeAllCookies { }
+                android.webkit.CookieManager.getInstance().flush()
+                android.webkit.WebStorage.getInstance().deleteAllData()
+                prefs.edit().remove("history").apply()
+                note.text = "Browsing data cleared. Bookmarks, downloads and offline pages were kept."
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun loadAddress() {
