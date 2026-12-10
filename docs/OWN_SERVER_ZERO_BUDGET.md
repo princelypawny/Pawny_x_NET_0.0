@@ -13,14 +13,14 @@ Official references:
 - https://docs.oracle.com/en-us/iaas/Content/Network/Tasks/managingpublicIPs.htm
 - https://docs.oracle.com/en/learn/cloud_free_tier/
 
-Oracle currently documents regions such as Mumbai and Singapore in Asia, but this is not a Lagos/Nigeria hosting region. Do not label a Mumbai/Singapore server as Nigerian. Nigeria remains the priority for user experience: measure latency from the user's MTN/Airtel/Glo/9mobile connection and choose the best free region only after testing. A genuinely Lagos-hosted server requires a free local host with a public/reachable IP and inbound UDP, or a sponsor/partner; CGNAT or carrier filtering can prevent home hosting.
+Oracle's current public-region list includes Johannesburg (South Africa), but not Nigeria. For a Nigeria-first test, check whether Johannesburg can be selected as the tenancy home region and whether Always Free capacity is available there; then measure latency from the user's MTN/Airtel/Glo/9mobile connection. If Johannesburg is unavailable for the account or lacks free capacity, compare Mumbai and Singapore. Do not assume the geographically closest region has the lowest carrier-specific latency, and never label any of these foreign endpoints as Nigerian. A genuinely Lagos-hosted server requires a free local host with a public/reachable IP and inbound UDP, or a sponsor/partner; CGNAT or carrier filtering can prevent home hosting. A genuinely Lagos-hosted server requires a free local host with a public/reachable IP and inbound UDP, or a sponsor/partner; CGNAT or carrier filtering can prevent home hosting.
 
 Oracle signup may require a payment card for identity verification. Do not upgrade to Pay As You Go, enable paid resources, or accept paid shapes. If the console cannot clearly guarantee Always Free eligibility, stop before creating the resource.
 
 ## Provisioning checklist (human action required)
 
 1. Create/sign in to an OCI Free Tier account: https://www.oracle.com/cloud/free/
-2. Select the home region carefully. No Nigerian OCI region is currently offered; start by checking Mumbai or Singapore capacity.
+2. Select the home region carefully. No Nigerian OCI region is currently offered. Check Johannesburg first for a Nigeria-first latency trial, then Mumbai or Singapore if unavailable. The selected home region cannot be changed later without creating a new tenancy.
 3. Create an Ubuntu 22.04/24.04 VM using a shape explicitly marked **Always Free eligible**. Start small (1 OCPU / 6 GB A1 if available, or the free AMD micro).
 4. Assign a public IPv4 address in a public subnet. Confirm internet gateway and route table.
 5. In the cloud security list/NSG, allow inbound UDP 51820 from 0.0.0.0/0. Keep SSH restricted to your own IP. Do not expose admin ports.
