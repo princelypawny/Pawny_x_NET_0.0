@@ -80,8 +80,10 @@ class NexusBrowserActivity : Activity() {
             background = glassSurface()
             setPadding(dp(12), dp(8), dp(12), dp(8))
             setOnEditorActionListener { _, actionId, event ->
-                val keyboardEnter = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
-                    event.action == android.view.KeyEvent.ACTION_UP
+                val keyboardEnter = event?.let {
+                    it.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
+                        it.action == android.view.KeyEvent.ACTION_UP
+                } == true
                 if (actionId == EditorInfo.IME_ACTION_GO ||
                     actionId == EditorInfo.IME_ACTION_SEARCH ||
                     actionId == EditorInfo.IME_ACTION_DONE || keyboardEnter) {
