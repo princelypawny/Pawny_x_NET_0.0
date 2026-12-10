@@ -27,7 +27,7 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 - Network Autopilot diagnostics plus automatic adaptation of PAWNY Smart Browse cache policy when the default network is metered, unvalidated, or Android estimates a low downstream link rate.
 - Game Mode session timer, TCP reachability latency/jitter/failed-sample diagnostics, and UDP DNS response timing/failure estimate.
 - Stream and Data Saver guidance, plus a persistent Smart Browse image-loading toggle to reduce browser data use.
-- Nexus Browser with independent back / forward / home / reload controls, multi-tab management, an overflow menu, bookmarks, history, desktop-site request, WebView Safe Browsing, host-based ad/tracker filtering with per-site trust allowlist, local MHTML offline saves, 50-page / 50 MiB storage limits, oldest-first cleanup, cache statistics and empty-archive recovery.
+- Nexus Browser with independent back / forward / home / reload controls, multi-tab management, an overflow menu, bookmarks, history, desktop-site request, clear-browsing-data privacy control, WebView Safe Browsing, host-based ad/tracker filtering with per-site trust allowlist, local MHTML offline saves, 50-page / 50 MiB storage limits, oldest-first cleanup, cache statistics and empty-archive recovery.
 - Dashboard five-second device-wide RX/TX traffic-rate sample and per-app UID counters where Android exposes them.
 - Live default-network callback refresh and VPN detection across Android's visible network list, separate from PAWNY's own WireGuard service state. VPN Super can be opened when visible to Android, but its private app state and throughput are not read.
 - WireGuard userspace VPN backend and up to 20 named encrypted profiles in Android Keystore-backed storage.
