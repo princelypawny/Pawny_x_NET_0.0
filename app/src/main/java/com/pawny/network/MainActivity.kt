@@ -179,7 +179,13 @@ class MainActivity : ComponentActivity() {
             worker.execute {
                 show("Testing network reachability…")
                 val r = runCatching { NetworkProbe.run("1.1.1.1",443,5,2500) }
-                show(r.fold({ "GAMING NETWORK CHECK\n\n" + it.asText() + "\n\nTCP reachability only — not game-server ping." }, { "Check failed: " + it.message }))
+                show(r.fold({
+                    val elapsedSeconds = if (gaming.isActive && gaming.startedAtMillis > 0L)
+                        ((System.currentTimeMillis() - gaming.startedAtMillis) / 1000L).coerceAtLeast(0L) else 0L
+                    val session = if (gaming.isActive) "%02d:%02d".format(elapsedSeconds / 60L, elapsedSeconds % 60L) else "Gaming Mode inactive"
+                    "GAMING SESSION DIAGNOSTICS\nSession elapsed: $session\n\n" + it.asText() +
+                        "\n\nFailed TCP connections are a reachability indicator, not true packet-loss measurement. This is not game-server ping."
+                }, { "Check failed: " + it.message }))
             }
         })
 
