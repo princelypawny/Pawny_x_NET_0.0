@@ -222,8 +222,10 @@ class NexusBrowserActivity : Activity() {
 
     private fun switchTab(index: Int) {
         if (index !in tabs.indices) return
+        if (::web.isInitialized && web !== tabs[index]) runCatching { web.onPause() }
         webHost.removeAllViews()
         web = tabs[index]
+        web.onResume()
         webHost.addView(web, FrameLayout.LayoutParams(-1, -1))
         address.setText(web.url ?: "")
         tabButton.text = tabs.size.toString() + " TAB" + if (tabs.size == 1) "" else "S"
@@ -282,6 +284,7 @@ class NexusBrowserActivity : Activity() {
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
                     rememberHistory(url)
+                    if (url.startsWith("file:", true)) view.settings.allowFileAccess = false
                     if (::web.isInitialized && view === web) address.setText(url)
                 }
             }
@@ -418,9 +421,7 @@ class NexusBrowserActivity : Activity() {
         val script = "(function(){var v=document.querySelector('video');return v?(v.currentSrc||v.src||''):'';})()"
         web.evaluateJavascript(script) { encoded ->
             val mediaUrl = runCatching { org.json.JSONTokener(encoded).nextValue() as? String }.getOrNull().orEmpty()
-            val uri = runCatching { Uri.parse(mediaUrl) }.getOrNull()
-            val extension = uri?.lastPathSegment?.substringAfterLast('.', "")?.lowercase(Locale.US).orEmpty()
-            val supported = uri?.scheme == "https" && extension in setOf("mp4", "webm", "mov", "m4v", "mp3", "m4a", "ogg", "wav")
+            val supported = NexusDownloadPolicy.isSupportedPublicMediaUrl(mediaUrl)
             if (supported) enqueueDownload(mediaUrl, web.settings.userAgentString, null, null)
             else note.text = "No ordinary public media file is exposed. Some social platforms use protected, segmented, login-gated or blob streams; Nexus will not bypass those restrictions."
         }
