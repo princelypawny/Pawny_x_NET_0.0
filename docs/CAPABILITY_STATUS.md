@@ -1,54 +1,42 @@
-# PAWNY X NETWORK — Capability status
+# PAWNY X NETWORK — Capability status (2.4.1)
 
-This document distinguishes implemented code from capabilities still requiring protocol engineering or real-device validation.
+This document separates implemented source behaviour from limits and real-device release gates.
 
-## Implemented in ENGINE 2.3.3 development branch
+## Implemented
 - Android VPN client foundation (minimum API 26) using the WireGuard userspace backend.
-- Named WireGuard profile vault: up to 20 profiles, encrypted configuration and names, select/delete, and migration of the previous single-profile file.
-- AES-256-GCM encryption with a non-exportable Android Keystore key and atomic file writes.
-- Active network, Wi-Fi/mobile/VPN transport classification, Android validated-internet/captive-portal status and metered-state reporting.
-- Optional SIM/carrier metadata only when the user grants READ_PHONE_STATE.
-- TCP connection-time samples with min/average/max, mean successive timing delta and failed-sample percentage.
-- System resolver DNS lookup timing and returned addresses. This is not a DNS leak test.
-- Per-UID traffic counters for launcher-visible apps where Android exposes them. Values are since-boot counters, not carrier billing totals.
-- SSH and TLS/SNI gateway profile validation models only.
-- Gaming Mode: selected launcher app, start/stop, in-app keep-screen-awake while PAWNY is foreground, optional Android Priority DND with saved prior filter and restoration attempt.
+- Up to 20 named WireGuard profiles in an AES-256-GCM Android Keystore-backed vault, with encrypted names/configuration, atomic writes and legacy-profile migration.
+- Active network, Wi-Fi/mobile/VPN transport, Android validated-internet/captive-portal and metered-state reporting.
+- Live default-network callbacks refresh the dashboard after network and VPN transport transitions.
+- TCP connection-time samples: min/average/max, mean successive timing delta and failed-sample percentage.
+- UDP DNS request/response samples to Cloudflare DNS with response time, timing variation and failed-response percentage. This is an application-level resolver-path estimate, not pure IP packet loss.
+- System resolver DNS lookup timing and returned addresses; not a DNS leak test.
+- Five-second device-wide RX/TX traffic-rate sample from Android TrafficStats; this is observed traffic during the sample, not a controlled throughput benchmark.
+- Per-UID traffic counters for launcher-visible apps where Android exposes them; since-boot counters, not carrier billing totals.
+- Evidence-based Auto, Game, Stream, Browse and Data Saver policy recommendations.
+- Nexus Smart Browse with metered/unvalidated cache-first adaptation, JavaScript/DOM storage disabled, HTTP(S) navigation, persistent image-loading data-saver toggle, and user-triggered MHTML archives.
+- Nexus offline vault capped at 50 pages / 50 MiB, oldest-first cleanup, cache usage statistics, empty-archive recovery and saved-page clearing.
+- Gaming Mode selected app, session timer, keep-screen-awake while PAWNY is foreground, and optional Priority DND with saved previous filter and restoration attempt.
+- VPN Super launch helper where Android package visibility permits, and Android active VPN transport detection.
+- Liquid-glass dashboard surfaces and original animated pawn / chess-piece artwork.
 
-## Not implemented — do not advertise as working
-- SSH transport connected to a TUN interface.
-- TLS/SNI, HTTP CONNECT or WebSocket packet tunnel.
-- tun2socks or a packet-forwarding engine for non-WireGuard profiles.
-- UI-managed per-app VPN allow/deny routing.
-- Background-app bandwidth shaping, firewall rules or carrier data control.
-- Live game-server ping/packet-loss monitoring. The gaming check is TCP reachability to a diagnostic endpoint.
-- Throughput benchmark, DNS leak detection, independent resolver-path verification or packet-level IPv4/IPv6 leak testing.
-- Android/OEM CPU/GPU boost, radio boost, bandwidth reservation or automatic app killing.
-- SIM Toolkit actions or changing the default mobile-data SIM; these require privileged/system/carrier support.
-- Carrier-sponsored/zero-rated access.
+## Explicit limits — do not advertise as working
+- No signal/radio boost, carrier route control, bandwidth reservation, cross-app traffic shaping, arbitrary background-app killing, or forced Wi-Fi/mobile handover.
+- TCP failed samples are not ICMP ping or packet loss.
+- UDP DNS response failures are not pure IP packet loss; resolver filtering and port blocking affect results.
+- No controlled maximum-throughput speed test. TrafficStats reports observed device-wide bytes during a sample window.
+- No private VPN Super Mbps scraping, app-private reconnect controls, or VPN takeover. Android VPN transport state does not identify the owning app or prove a peer handshake.
+- No SSH/TLS packet tunnel, tun2socks, UI-managed per-app VPN routing, or global cross-app compression/cache.
+- No automatic quality adjustment inside third-party streaming or game apps.
+- MHTML offline archives cannot guarantee full offline behaviour for dynamic or authenticated sites.
+- No packet-level DNS/IPv4/IPv6 leak verification.
 
 ## Known release risks
 - Tunnel.State.UP means the local backend interface is up; it is not proof of a successful remote peer handshake or internet routing.
-- WireGuard handshake age and peer transfer counters are not yet surfaced in the UI.
-- Android Keystore key loss/reset can make the encrypted vault unrecoverable. There is no cloud backup or plaintext recovery path by design.
-- Split routing, per-app routing, always-on/lockdown, reboot recovery, network handover and DNS/IPv6 leak behaviour require on-device tests.
-- Gaming keep-screen-awake applies only while PAWNY's activity is foreground. DND restoration can remain pending if Android revokes policy access.
-
-## Gaming and carrier limits
-Gaming Mode does not overclock the phone, boost cellular signal, guarantee lower ping, reserve bandwidth or kill background apps. It applies only documented Android controls. DND is optional and restores the previous interruption filter where Android permits it.
-A VPN cannot create internet service or make expired bundles work. A selected app can work without a normal bundle only through an operator-authorized sponsored/zero-rated plan. The app does not forge billing headers or bypass carrier charging.
+- WireGuard handshake age and peer transfer counters are not yet surfaced.
+- Android Keystore key loss/reset may make the encrypted vault unrecoverable; there is no plaintext fallback.
+- Split routing, per-app routing, always-on/lockdown, reboot recovery, network handover, and DNS/IPv6 leak behaviour require on-device tests.
+- DND restoration may remain pending if Android revokes Notification Policy access.
+- Android 11 physical-device acceptance and VPN Super reconnect behaviour have not been certified remotely.
 
 ## Release gate
-Do not label the app production-ready until CI passes and the APK is installed on target Android 11 hardware with a real compatible WireGuard server. Validate handshake/traffic, profile migration, network handover, reboot/process death, DND restoration, routing, DNS, IPv4/IPv6 and failure recovery on device.
-
-
-## Added in 2.4.0 development branch
-- Evidence-based NetworkIntelligence policy engine: maps measured TCP latency, mean timing delta, failed sample percentage and Android metered state to explicit Auto, Game, Stream, Browse and Data Saver recommendations.
-- Smart Browse activity: isolated WebView with JavaScript and DOM storage disabled by default, WebView-managed repeat-visit cache, user-triggered MHTML offline archives, saved-page list and clear action.
-- New unit tests cover metered Auto policy, weak-link classification, honest Game-mode limits and Stream-mode recommendations.
-- Original chess-glass identity: pawn above the board and four distinct higher-piece silhouettes below the glass.
-
-## Still not implemented
-- Global traffic interception, transparent cross-app compression/cache, packet-level shaping, radio/signal boosting, or carrier data bypass.
-- Direct integration with VPN Super's private throughput readout or controls; only Android VPN transport detection and best-effort app launching are available.
-- Automatic changes to streaming quality in third-party apps, game-server-specific latency, and background auto-reconnect policy selection.
-- Production validation of Smart Browse offline archives and real-device network-policy behavior.
+Require green CI, a verified signed release APK, a same-key in-place update test, and installation on target Android 11 hardware. Validate VPN handshake and traffic, profile migration, network handover, process death/reboot, DND restoration, WebView archive recovery, storage limits, permissions, battery use and failure recovery on device.
