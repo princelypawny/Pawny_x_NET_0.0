@@ -32,6 +32,23 @@ Oracle signup may require a payment card for identity verification. Do not upgra
 10. On the VM, run `sudo wg show`. Confirm a recent latest-handshake value and transfer counters that increase when the phone loads a webpage.
 11. On the phone, verify public IP changed, DNS works, and normal web traffic works. Test both mobile data and Wi-Fi. If the handshake is absent, inspect UDP ingress, public IP, endpoint, time sync and carrier UDP handling.
 
+## Device enrollment and revocation
+
+The bootstrap creates the first peer, `pawny-android`. After the server is running, copy `server/manage-pawny-wg-peer.sh` to the VM and run it as root.
+
+Add another device with a unique unused address:
+`sudo WG_ENDPOINT=YOUR_PUBLIC_IP bash manage-pawny-wg-peer.sh add DEVICE_NAME 10.66.66.3/32`
+
+The generated profile is stored under `/root/pawny-wireguard/peers/DEVICE_NAME/DEVICE_NAME.conf`. Transfer it securely and import it on that device. Assign each additional device a different address from `10.66.66.3/32` through `10.66.66.254/32`.
+
+Revoke a lost or retired device immediately:
+`sudo bash manage-pawny-wg-peer.sh revoke DEVICE_NAME`
+
+The first profile can be revoked with:
+`sudo bash manage-pawny-wg-peer.sh revoke pawny-android`
+
+This is a server-side administrator utility, not a public customer self-service control plane. Keep SSH private and protect the root-only peer key directory.
+
 ## What the bootstrap does
 
 - Installs WireGuard tools on Ubuntu/Debian.
