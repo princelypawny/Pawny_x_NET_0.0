@@ -1,10 +1,10 @@
-# PAWNY X NETWORK 2.4.1 release checklist
+# PAWNY X NETWORK 2.5.0 release checklist
 
 ## Automated CI
 - [ ] Unit tests pass.
 - [ ] Debug APK assembles and verifies.
 - [ ] Signed release APK assembles using the existing user-owned keystore.
-- [ ] Both APKs report application ID `com.pawny.network`, version code `208`, version name `2.4.1`.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `209`, version name `2.5.0`.
 - [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
 - [ ] SHA-256 checksums are generated and published for both APKs.
 - [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
@@ -18,16 +18,21 @@
 
 ## On-device — target Android 11 / Infinix
 - [ ] First install and in-place update path.
-- [ ] Liquid-glass layout, artwork, text contrast, scrolling, and small-screen control layout.
+- [ ] Liquid-glass layout, crowned-pawn icon, enlarged animated hero, motion pause, bottom navigation, text contrast and small-screen layout.
 - [ ] Create, select, overwrite, delete and re-open multiple encrypted WireGuard profiles.
 - [ ] Keystore loss/corrupt vault gives a clear error without plaintext fallback.
 - [ ] WireGuard connect/disconnect, peer handshake and bidirectional traffic.
 - [ ] Wi-Fi/mobile handover, dual-SIM behaviour and captive portal reporting.
-- [ ] External VPN Super connect/disconnect/reconnect detection; confirm app ownership is not falsely inferred.
+- [ ] External VPN Super connect/disconnect/reconnect detection; confirm visible VPN transports are detected without falsely inferring app ownership.
+- [ ] Nexus keyboard Go/Search, plain-word search, URL navigation and shared-link intake from social apps.
+- [ ] WebView Safe Browsing threat interstitial, HTTPS pages, SSL error cancellation and blocked-domain filter.
+- [ ] Ad/tracker allowlist, disable toggle, false-positive review on banking/payment/login websites.
+- [ ] Confirm social platforms that do not expose public download responses are not falsely reported as downloadable.
 - [ ] Gaming Mode start/stop, session diagnostics and DND restoration after process death/reboot.
 - [ ] TCP and UDP DNS response diagnostics compared with a known stable connection.
 - [ ] Five-second traffic counters and per-app UID counter availability.
-- [ ] Nexus save/open/clear, 50-page / 50 MiB limits, oldest-first cleanup and recovery.\n- [ ] HTTPS download queue, background progress, failed-download retry and app-specific storage.
+- [ ] Nexus save/open/clear, 50-page / 50 MiB limits, oldest-first cleanup and recovery.
+- [ ] HTTPS download queue, background progress, failed-download retry and app-specific storage.
 - [ ] Android 11 permissions, battery use, background lifecycle and reconnect behaviour.
 - [ ] Accessibility, screen sizes and status text readability.
 

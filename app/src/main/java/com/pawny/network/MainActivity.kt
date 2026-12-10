@@ -98,26 +98,42 @@ class MainActivity : ComponentActivity() {
         header.addView(brand)
         root.addView(header, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(18) })
 
+        val homeGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val boostGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
+        val nexusGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
+        val securityGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
+
         // Original animated cyber-pawn artwork gives the dashboard a distinct PAWNY identity.
-        val hero = card(root).apply { gravity = Gravity.CENTER_HORIZONTAL }
-        hero.addView(NexusCoreView(this), LinearLayout.LayoutParams(dp(174), dp(174)).apply {
+        val hero = card(homeGroup).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        val coreView = NexusCoreView(this)
+        val visualsPrefs = getSharedPreferences("pawny_visuals", MODE_PRIVATE)
+        coreView.setMotionEnabled(visualsPrefs.getBoolean("motion_enabled", true))
+        hero.addView(coreView, LinearLayout.LayoutParams(dp(228), dp(228)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             bottomMargin = dp(4)
         })
+        lateinit var motionButton: Button
+        motionButton = btn(if (visualsPrefs.getBoolean("motion_enabled", true)) "MOTION: ON" else "MOTION: OFF", panel) {
+            val enabled = !visualsPrefs.getBoolean("motion_enabled", true)
+            visualsPrefs.edit().putBoolean("motion_enabled", enabled).apply()
+            coreView.setMotionEnabled(enabled)
+            motionButton.text = if (enabled) "MOTION: ON" else "MOTION: OFF"
+        }
+        hero.addView(motionButton)
         hero.addView(txt("A PAWN CAN BE ANYTHING.",17f,white,true).apply { gravity = Gravity.CENTER })
         hero.addView(txt("THE BOARD IS YOURS. MAKE EVERY MOVE COUNT.",9f,muted,true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(5), 0, dp(2))
         })
 
-        val dashboard = card(root)
+        val dashboard = card(homeGroup)
         dashboard.addView(txt("NETWORK STATUS",11f,accent,true))
         status = txt("Checking your connection…",14f,white,false).apply { setPadding(0,dp(10),0,dp(10)) }
         dashboard.addView(status)
         dashboard.addView(btn("Refresh status",accent) { refreshDashboard() })
         dashboard.addView(btn("Measure upload / download (5 sec)",panel) { measureThroughput() })
 
-        val vpn = card(root)
+        val vpn = card(securityGroup)
         vpn.addView(section("SECURE CONNECTION","WireGuard is built into PAWNY"))
         vpn.addView(btn("Free Nigeria server directory",accent) { showNigeriaProviders() })
         vpnStatus = txt("No profile imported",13f,muted,false)
@@ -159,7 +175,7 @@ class MainActivity : ComponentActivity() {
             bottomMargin = dp(8)
         })
 
-        val game = card(root)
+        val game = card(boostGroup)
         game.addView(section("GAMING MODE","Session controls for your game"))
         game.addView(txt("No signal boost or lower-ping guarantee is claimed.",12f,muted,false))
         game.addView(btn("Choose game",accent) { selectGame() })
@@ -195,7 +211,7 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        val intelligence = card(root)
+        val intelligence = card(boostGroup)
         intelligence.addView(section("NEXUS INTELLIGENCE","Adaptive guidance from measured connection quality"))
         intelligence.addView(txt("PAWNY reads TCP and UDP DNS response diagnostics. Autopilot automatically adapts Nexus Smart Browse caching when the connection is metered or unvalidated. It does not change carrier routing, boost signal or throttle other apps.",12f,muted,false))
         intelligence.addView(btn("Run Network Autopilot",accent) { showPolicy(NetworkIntent.AUTO) })
@@ -204,14 +220,14 @@ class MainActivity : ComponentActivity() {
         modes.addView(btn("Stream Mode",panel) { showPolicy(NetworkIntent.STREAM) }, LinearLayout.LayoutParams(0,dp(48),1f).apply { leftMargin=dp(8) })
         intelligence.addView(modes)
 
-        val smart = card(root)
+        val smart = card(nexusGroup)
         smart.addView(section("SMART BROWSE  •  NEXUS CACHE","Browse and keep selected pages for offline reading"))
         smart.addView(btn("Open Smart Browse",accent) { startActivity(Intent(this,NexusBrowserActivity::class.java)) })
         smart.addView(btn("Data Saver policy",panel) { showPolicy(NetworkIntent.DATA_SAVER) })
         smart.addView(btn("Open VPN Super",panel) { openVpnSuper() })
         smart.addView(txt("VPN Super remains a separate app. Android allows one active VpnService tunnel at a time; PAWNY can detect VPN transport but cannot read its private Mbps display or control it without an official integration.",10f,muted,false))
 
-        val tools = card(root)
+        val tools = card(boostGroup)
         tools.addView(section("NETWORK TOOLS","Diagnostics and device information"))
         tools.addView(btn("DNS resolution test",accent) {
             worker.execute {
@@ -247,10 +263,46 @@ class MainActivity : ComponentActivity() {
                 }, { "Unable to read counters: " + it.message }))
             }
         })
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.4.1\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(homeGroup)
+        root.addView(boostGroup)
+        root.addView(nexusGroup)
+        root.addView(securityGroup)
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.5.0\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
-        setContentView(ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg); addView(root) })
+        val pageScroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(bg)
+            addView(root)
+        }
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(bg)
+        }
+        shell.addView(pageScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val navigation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            setBackgroundColor(panel)
+        }
+        fun navItem(label: String, selectedGroup: LinearLayout) {
+            navigation.addView(btn(label, accent) {
+                listOf(homeGroup, boostGroup, nexusGroup, securityGroup).forEach { group ->
+                    group.visibility = if (group === selectedGroup) android.view.View.VISIBLE else android.view.View.GONE
+                }
+                pageScroll.smoothScrollTo(0, 0)
+            }, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                leftMargin = dp(3)
+                rightMargin = dp(3)
+            })
+        }
+        navItem("HOME", homeGroup)
+        navItem("BOOST", boostGroup)
+        navItem("NEXUS", nexusGroup)
+        navItem("SECURITY", securityGroup)
+        shell.addView(navigation, LinearLayout.LayoutParams(-1, -2))
+        setContentView(shell)
         ViewCompat.requestApplyInsets(root)
         gaming.restoreScreenFlag(this)
         refreshDashboard()
@@ -489,7 +541,7 @@ class MainActivity : ComponentActivity() {
         }.getOrElse { "Vault unavailable: ${it.message ?: it.javaClass.simpleName}" }
         val dashboard = buildString {
             append("CONNECTION HEALTH")
-            append("\nVPN SERVICE      ").append(state)
+            append("\nPAWNY WIREGUARD  ").append(state)
             append("\nACTIVE PROFILE   ").append(profileSummary)
             append("\nGAMING MODE      ").append(if (gaming.isActive) "ON" else "OFF")
             append("\nSELECTED GAME    ").append(gaming.selectedLabel ?: "Not selected")

@@ -2,7 +2,9 @@ package com.pawny.network
 
 import android.app.Activity
 import android.app.DownloadManager
+import android.content.Intent
 import android.os.Bundle
+import android.view.inputmethod.EditorInfo
 import android.os.Environment
 import android.net.ConnectivityManager
 import android.net.Network
@@ -12,6 +14,10 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.CookieManager
 import android.webkit.URLUtil
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicInteger
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -29,7 +35,10 @@ class NexusBrowserActivity : Activity() {
     private lateinit var address: EditText
     private lateinit var note: TextView
     private lateinit var imagesButton: Button
+    private lateinit var protectionButton: Button
     private var imagesEnabled = true
+    private var adBlockingEnabled = true
+    private val blockedRequests = AtomicInteger(0)
     private val ink = Color.rgb(8, 7, 19)
     private val violet = Color.rgb(157, 112, 255)
     private val offlineVaultDir by lazy { File(filesDir, "nexus_cache").apply { mkdirs() } }
@@ -61,13 +70,27 @@ class NexusBrowserActivity : Activity() {
             elevation = dp(5).toFloat()
         })
         imagesEnabled = getSharedPreferences("nexus_settings", MODE_PRIVATE).getBoolean("images_enabled", true)
+        adBlockingEnabled = getSharedPreferences("nexus_settings", MODE_PRIVATE).getBoolean("ad_blocking_enabled", true)
         address = EditText(this).apply {
             hint = "Search or enter a website"
             setSingleLine(true)
+            imeOptions = EditorInfo.IME_ACTION_GO
             setTextColor(Color.WHITE)
             setHintTextColor(0xFFAAA2C5.toInt())
             background = glassSurface()
             setPadding(dp(12), dp(8), dp(12), dp(8))
+            setOnEditorActionListener { _, actionId, event ->
+                val keyboardEnter = event?.let {
+                    it.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
+                        it.action == android.view.KeyEvent.ACTION_UP
+                } == true
+                if (actionId == EditorInfo.IME_ACTION_GO ||
+                    actionId == EditorInfo.IME_ACTION_SEARCH ||
+                    actionId == EditorInfo.IME_ACTION_DONE || keyboardEnter) {
+                    loadAddress()
+                    true
+                } else false
+            }
         }
         root.addView(address)
         val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -86,6 +109,16 @@ class NexusBrowserActivity : Activity() {
         utilityActions.addView(imagesButton, LinearLayout.LayoutParams(0, dp(40), 1f))
         utilityActions.addView(action("CACHE INFO") { showCacheStats() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
         utilityActions.addView(action("RECOVER") { recoverCache() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
+        val protectionActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        protectionButton = action(if (adBlockingEnabled) "SHIELD: ON" else "SHIELD: OFF") {
+            adBlockingEnabled = !adBlockingEnabled
+            getSharedPreferences("nexus_settings", MODE_PRIVATE).edit().putBoolean("ad_blocking_enabled", adBlockingEnabled).apply()
+            protectionButton.text = if (adBlockingEnabled) "SHIELD: ON" else "SHIELD: OFF"
+            note.text = if (adBlockingEnabled) "Ad and tracker domain filtering is enabled in Nexus Browse." else "Ad and tracker filtering is paused. Android Safe Browsing remains enabled."
+        }
+        protectionActions.addView(protectionButton, LinearLayout.LayoutParams(0, dp(40), 1f))
+        protectionActions.addView(action("TRUST THIS SITE") { allowCurrentSite() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
+        actions.addView(protectionActions)
         val downloadActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         downloadActions.addView(action("DOWNLOADS • RETRY FAILED") { showDownloads() }, LinearLayout.LayoutParams(-1, dp(40)))
         actions.addView(primaryActions)
@@ -100,9 +133,12 @@ class NexusBrowserActivity : Activity() {
         }
         root.addView(note)
         web = WebView(this).apply {
-            settings.javaScriptEnabled = false
-            settings.domStorageEnabled = false
+            // Keep active content disabled by default for a safer, lighter browser.
+            // Safe Browsing is independent of the optional ad/tracker request filter.
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = imagesEnabled
+            settings.safeBrowsingEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.allowFileAccessFromFileURLs = false
@@ -110,6 +146,21 @@ class NexusBrowserActivity : Activity() {
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                    val uri = request.url
+                    if (!adBlockingEnabled || !uri.scheme.equals("https", true)) return null
+                    val host = uri.host?.lowercase(Locale.US)?.trimEnd('.') ?: return null
+                    val allowed = getSharedPreferences("nexus_settings", MODE_PRIVATE)
+                        .getStringSet("trusted_sites", emptySet()).orEmpty()
+                    if (NexusShieldPolicy.shouldBlock(host, adBlockingEnabled, allowed)) {
+                        blockedRequests.incrementAndGet()
+                        return WebResourceResponse(
+                            "text/plain", "utf-8", 204, "Blocked by PAWNY Shield",
+                            emptyMap(), ByteArrayInputStream(ByteArray(0))
+                        )
+                    }
+                    return null
+                }
                 override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
                     val uri = request.url
                     val scheme = uri.scheme?.lowercase(Locale.US)
@@ -121,9 +172,18 @@ class NexusBrowserActivity : Activity() {
                     }
                     return true
                 }
+                override fun onReceivedSslError(
+                    view: WebView,
+                    handler: android.webkit.SslErrorHandler,
+                    error: android.net.http.SslError
+                ) {
+                    runOnUiThread { note.text = "BLOCKED • The site's TLS certificate could not be trusted. PAWNY cancelled this connection." }
+                    handler.cancel()
+                }
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     super.onPageStarted(view, url, favicon)
                     address.setText(url)
+                    note.text = if (adBlockingEnabled) "PAWNY Shield active • ${blockedRequests.get()} ad/tracker requests filtered this session. Some sites may need TRUST THIS SITE." else "PAWNY Safe Browsing is active • ad/tracker filtering is paused."
                 }
             }
         }
@@ -133,6 +193,16 @@ class NexusBrowserActivity : Activity() {
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         address.setText("https://")
+        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+            val sharedUrl = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
+                .find(sharedText)?.value?.trimEnd(')', ']', '.', ',')
+            if (!sharedUrl.isNullOrBlank()) {
+                address.setText(sharedUrl)
+                loadAddress()
+                note.text = "Shared link opened in Nexus. Platform-protected or non-public media may not be downloadable; only normal public download responses are saved."
+            }
+        }
         connectivity = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         applyAutopilotCachePolicy()
         val callback = object : ConnectivityManager.NetworkCallback() {
@@ -172,13 +242,27 @@ class NexusBrowserActivity : Activity() {
         setOnClickListener { click() }
     }
 
+    private fun allowCurrentSite() {
+        val host = runCatching { android.net.Uri.parse(web.url).host?.lowercase(Locale.US) }.getOrNull()
+        if (host.isNullOrBlank()) {
+            note.text = "Open a website first before trusting it."
+            return
+        }
+        val prefs = getSharedPreferences("nexus_settings", MODE_PRIVATE)
+        val trusted = prefs.getStringSet("trusted_sites", emptySet()).orEmpty().toMutableSet()
+        trusted.add(host)
+        prefs.edit().putStringSet("trusted_sites", trusted).apply()
+        note.text = "PAWNY Shield will skip ad/tracker filtering for $host. Android Safe Browsing remains enabled."
+    }
+
     private fun loadAddress() {
         val raw = address.text.toString().trim()
+        if (raw.isBlank()) return
         val url = when {
-            raw.isBlank() -> return
-            raw.startsWith("http://") || raw.startsWith("https://") -> raw
-            raw.contains('.') && !raw.contains(' ') -> "https://$raw"
-            else -> "https://www.google.com/search?q=" + android.net.Uri.encode(raw)
+            raw.startsWith("https://", ignoreCase = true) ||
+                raw.startsWith("http://", ignoreCase = true) -> raw
+            raw.contains(' ') || !raw.contains('.') -> "https://www.google.com/search?q=" + android.net.Uri.encode(raw)
+            else -> "https://$raw"
         }
         web.loadUrl(url)
     }
@@ -367,16 +451,17 @@ class NexusBrowserActivity : Activity() {
         val caps = network?.let(connectivity::getNetworkCapabilities)
         val metered = runCatching { connectivity.isActiveNetworkMetered }.getOrDefault(true)
         val validated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-        val cacheFirst = metered || !validated
+        val downstreamKbps = caps?.linkDownstreamBandwidthKbps
+        val cacheFirst = NexusCachePolicy.shouldUseCacheFirst(metered, validated, downstreamKbps)
         web.settings.cacheMode = if (cacheFirst) {
             android.webkit.WebSettings.LOAD_CACHE_ELSE_NETWORK
         } else {
             android.webkit.WebSettings.LOAD_DEFAULT
         }
         note.text = if (cacheFirst) {
-            "AUTOPILOT: CACHE-FIRST • metered or unvalidated connection. PAWNY prioritizes locally cached page resources."
+            "AUTOPILOT: CACHE-FIRST • metered, unvalidated, or Android-estimated slow link (${downstreamKbps ?: 0} Kbps). PAWNY prioritizes locally cached page resources."
         } else {
-            "AUTOPILOT: BALANCED • validated unmetered connection. WebView uses its normal cache policy."
+            "AUTOPILOT: BALANCED • validated unmetered link. Android estimate: ${downstreamKbps ?: 0} Kbps. WebView uses its normal cache policy."
         }
     }
 

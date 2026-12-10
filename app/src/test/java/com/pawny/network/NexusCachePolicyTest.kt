@@ -34,6 +34,15 @@ class NexusCachePolicyTest {
         assertEquals(listOf("old.mht"), evictions)
     }
 
+    @Test fun cacheFirstPolicyRespondsToMeteredValidationAndSlowLink() {
+        assertTrue(NexusCachePolicy.shouldUseCacheFirst(true, true, 20_000))
+        assertTrue(NexusCachePolicy.shouldUseCacheFirst(false, false, 20_000))
+        assertTrue(NexusCachePolicy.shouldUseCacheFirst(false, true, 900))
+        assertFalse(NexusCachePolicy.shouldUseCacheFirst(false, true, 8_000))
+        assertFalse(NexusCachePolicy.shouldUseCacheFirst(false, true, 0))
+        assertFalse(NexusCachePolicy.shouldUseCacheFirst(false, true, null))
+    }
+
     @Test fun emptyArchiveIsNotUsable() {
         assertFalse(NexusCachePolicy.isUsableArchive(0L))
         assertTrue(NexusCachePolicy.isUsableArchive(1L))
