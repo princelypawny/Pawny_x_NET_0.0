@@ -182,7 +182,7 @@ class NexusBrowserActivity : Activity() {
                     note.text = "This page could not be archived. Check that the page finished loading, then retry."
                 } else {
                     val saved = File(path)
-                    if (!saved.isFile || saved.length() <= 0L) {
+                    if (!saved.isFile || !NexusCachePolicy.isUsableArchive(saved.length())) {
                         saved.delete()
                         note.text = "Archive recovery: the browser returned an empty file; it was discarded. Retry after the page loads."
                     } else if (saved.length() > MAX_CACHE_BYTES) {
@@ -269,19 +269,16 @@ class NexusBrowserActivity : Activity() {
     private fun enforceCacheLimits(protected: File? = null) {
         val files = offlineVaultDir.listFiles()
             ?.filter { it.isFile && it.extension.equals("mht", ignoreCase = true) }
-            ?.sortedBy { it.lastModified() }
-            ?.toMutableList() ?: return
-        var total = files.sumOf { it.length() }
-        var count = files.size
-        for (file in files) {
-            if (count <= MAX_CACHE_FILES && total <= MAX_CACHE_BYTES) break
-            if (protected != null && file.absolutePath == protected.absolutePath) continue
-            val size = file.length()
-            if (file.delete()) {
-                total -= size
-                count--
-            }
+            ?: return
+        val entries = files.map { file ->
+            NexusCacheEntry(file.absolutePath, file.length(), file.lastModified())
         }
+        NexusCachePolicy.oldestFirstEvictions(
+            entries,
+            maxFiles = MAX_CACHE_FILES,
+            maxBytes = MAX_CACHE_BYTES,
+            protectedPath = protected?.absolutePath
+        ).forEach { path -> File(path).delete() }
     }
 
     private fun formatBytes(value: Long): String = when {
