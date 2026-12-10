@@ -23,7 +23,7 @@ class NexusBrowserActivity : Activity() {
     private lateinit var note: TextView
     private val ink = Color.rgb(8, 7, 19)
     private val violet = Color.rgb(157, 112, 255)
-    private val cacheDir by lazy { File(filesDir, "nexus_cache").apply { mkdirs() } }
+    private val offlineVaultDir by lazy { File(filesDir, "nexus_cache").apply { mkdirs() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -96,7 +96,7 @@ class NexusBrowserActivity : Activity() {
     private fun saveOfflineCopy() {
         val url = web.url ?: run { note.text = "Open a page first."; return }
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val file = File(cacheDir, "page_$stamp.mht")
+        val file = File(offlineVaultDir, "page_$stamp.mht")
         web.saveWebArchive(file.absolutePath, false) { path ->
             runOnUiThread {
                 note.text = if (path != null) "Saved offline copy: ${File(path).name}" else "This page could not be archived."
