@@ -247,10 +247,11 @@ class NexusBrowserActivity : Activity() {
             return
         }
         runCatching {
-            val filename = URLUtil.guessFileName(url, contentDisposition, mimeType)
+            val guessedName = URLUtil.guessFileName(url, contentDisposition, mimeType)
                 .replace(Regex("[^A-Za-z0-9._ -]"), "_")
-                .take(120)
+                .take(96)
                 .ifBlank { "pawny_download" }
+            val filename = "${System.currentTimeMillis()}_${guessedName}"
             val request = DownloadManager.Request(uri)
                 .setTitle(filename)
                 .setDescription("PAWNY X NETWORK • Nexus download")
