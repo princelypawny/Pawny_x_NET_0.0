@@ -241,7 +241,7 @@ class MainActivity : ComponentActivity() {
                 }, { "Unable to read counters: " + it.message }))
             }
         })
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.4.0\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.4.1\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         setContentView(ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg); addView(root) })
@@ -390,19 +390,26 @@ class MainActivity : ComponentActivity() {
     private fun shape(color:Int,radius:Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun glassShape() = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.rgb(37,27,64), Color.rgb(17,19,37), Color.rgb(29,22,48))
+        intArrayOf(0xEE30204F.toInt(), 0xE610172C.toInt(), 0xE9231A40.toInt())
     ).apply {
-        cornerRadius = dp(22).toFloat()
-        setStroke(dp(1), 0x669D70FF)
+        cornerRadius = dp(24).toFloat()
+        setStroke(dp(1), 0x8865E8E0.toInt())
     }
     private fun txt(s:String,size:Float,color:Int,bold:Boolean) = TextView(this).apply {
         text=s; textSize=size; setTextColor(color); includeFontPadding=true
         if (bold) setTypeface(typeface,Typeface.BOLD)
     }
     private fun card(root:LinearLayout) = LinearLayout(this).apply {
-        orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(16),dp(16),dp(12))
+        orientation=LinearLayout.VERTICAL
+        setPadding(dp(16),dp(16),dp(16),dp(12))
         background=glassShape()
-        layoutParams=LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(14) }
+        elevation=dp(8).toFloat()
+        clipToOutline=true
+        layoutParams=LinearLayout.LayoutParams(-1,-2).apply {
+            bottomMargin=dp(16)
+            leftMargin=dp(1)
+            rightMargin=dp(1)
+        }
     }.also { root.addView(it) }
     private fun section(title:String,sub:String) = LinearLayout(this).apply {
         orientation=LinearLayout.VERTICAL
@@ -412,7 +419,16 @@ class MainActivity : ComponentActivity() {
     private fun btn(s:String,color:Int,action:()->Unit) = Button(this).apply {
         text=s; textSize=12f; isAllCaps=false; typeface=Typeface.DEFAULT_BOLD
         setTextColor(if(color==accent || color==good || color==Color.rgb(255,184,108)) bg else white)
-        background=shape(color,12); minHeight=dp(46); stateListAnimator=null
+        background=GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            if (color==accent) intArrayOf(0xFFB18AFF.toInt(),0xFF8051E8.toInt())
+            else if (color==good) intArrayOf(0xFF80F1E5.toInt(),0xFF36BDAF.toInt())
+            else intArrayOf(0xFF392957.toInt(),0xFF211B38.toInt())
+        ).apply {
+            cornerRadius=dp(14).toFloat()
+            setStroke(dp(1),if(color==panel) 0x665F6688 else 0x557FFFFFF)
+        }
+        minHeight=dp(46); stateListAnimator=null; elevation=dp(2).toFloat()
         layoutParams=LinearLayout.LayoutParams(-1,dp(48)).apply { bottomMargin=dp(8) }
         setOnClickListener { action() }
     }
