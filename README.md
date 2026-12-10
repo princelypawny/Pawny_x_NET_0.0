@@ -1,6 +1,6 @@
-# PAWNY X NETWORK ENGINE
+# PAWNY X NETWORK — ENGINE 2.4.0
 
-Android network utility and WireGuard VPN client foundation for Android 8.0+ (API 26+).
+Android network-intelligence platform for Android 8.0+ (API 26+). VPN is an optional protection layer, not the product's only purpose.
 
 ## Development branch
 codex/engine-2.3.3-polish
@@ -22,6 +22,13 @@ Create and securely retain your own Android release keystore. Do not commit it t
 - `PAWNY_RELEASE_KEY_PASSWORD`: key password
 
 The workflow decodes the keystore only into the temporary GitHub Actions runner, builds the signed release APK, then removes the runner after the job. If the secrets are absent, tests and debug builds still run; signed release assembly is explicitly skipped. Never use a debug key for a public production release. Back up the keystore and passwords securely: losing them can prevent future updates under the same app identity.
+
+## Current features in 2.4.0 development branch
+- Liquid-glass midnight / violet dashboard and original glass-chess emblem: one pawn above the board, with queen / rook / bishop / knight possibilities reflected beneath it.
+- Network Autopilot policy recommendations based on measured TCP latency, jitter, failed samples and Android metered-state.
+- Game / Stream / Data Saver policy guidance; these are honest recommendations, not hidden bandwidth shaping or guaranteed ping improvements.
+- Smart Browse WebView with Android's best-effort HTTP cache and user-triggered offline page archives.
+- VPN Super launch helper and active VPN transport detection; no private-app Mbps scraping or tunnel takeover.
 
 ## Current features
 - WireGuard userspace VPN backend (requires a valid profile and reachable compatible server).
