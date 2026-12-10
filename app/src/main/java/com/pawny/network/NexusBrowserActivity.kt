@@ -192,6 +192,14 @@ class NexusBrowserActivity : Activity() {
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         address.setText("https://")
+        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+            if (sharedText.startsWith("https://", true) || sharedText.startsWith("http://", true)) {
+                address.setText(sharedText)
+                loadAddress()
+                note.text = "Shared link opened in Nexus. Platform-protected or non-public media may not be downloadable; only normal public download responses are saved."
+            }
+        }
         connectivity = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         applyAutopilotCachePolicy()
         val callback = object : ConnectivityManager.NetworkCallback() {
@@ -237,7 +245,7 @@ class NexusBrowserActivity : Activity() {
             "adservice.google.com", "googletagmanager.com", "googletagservices.com",
             "adnxs.com", "adsrvr.org", "scorecardresearch.com", "quantserve.com",
             "amazon-adsystem.com", "taboola.com", "outbrain.com", "criteo.com",
-            "moatads.com", "adsafeprotected.com", " branch.io"
+            "moatads.com", "adsafeprotected.com", "branch.io"
         )
         return blocked.any { domain -> domain.isNotBlank() && (host == domain || host.endsWith(".$domain")) }
     }
