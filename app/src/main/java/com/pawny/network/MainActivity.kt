@@ -107,10 +107,12 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER_HORIZONTAL
             bottomMargin = dp(4)
         })
-        val motionButton = btn(if (visualsPrefs.getBoolean("motion_enabled", true)) "MOTION: ON" else "MOTION: OFF", panel) {
+        lateinit var motionButton: Button
+        motionButton = btn(if (visualsPrefs.getBoolean("motion_enabled", true)) "MOTION: ON" else "MOTION: OFF", panel) {
             val enabled = !visualsPrefs.getBoolean("motion_enabled", true)
             visualsPrefs.edit().putBoolean("motion_enabled", enabled).apply()
             coreView.setMotionEnabled(enabled)
+            motionButton.text = if (enabled) "MOTION: ON" else "MOTION: OFF"
         }
         hero.addView(motionButton)
         hero.addView(txt("A PAWN CAN BE ANYTHING.",17f,white,true).apply { gravity = Gravity.CENTER })
