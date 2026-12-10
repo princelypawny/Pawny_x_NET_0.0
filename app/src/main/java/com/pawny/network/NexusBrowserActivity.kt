@@ -242,7 +242,7 @@ class NexusBrowserActivity : Activity() {
         mimeType: String?
     ) {
         val uri = runCatching { android.net.Uri.parse(url) }.getOrNull()
-        if (uri?.scheme != "https" || uri.host.isNullOrBlank()) {
+        if (uri == null || uri.scheme != "https" || uri.host.isNullOrBlank()) {
             note.text = "For safety, Nexus downloads only HTTPS links."
             return
         }
