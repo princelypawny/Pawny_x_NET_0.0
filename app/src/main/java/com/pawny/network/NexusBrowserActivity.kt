@@ -69,7 +69,7 @@ class NexusBrowserActivity : Activity() {
         }
     private val ink: Int get() = if (isLight) Color.rgb(244, 247, 253) else Color.rgb(8, 7, 19)
     private val panel: Int get() = if (isLight) Color.WHITE else Color.rgb(24, 20, 43)
-    private val foreground: Int get() = if (isLight) Color.rgb(25, 28, 44) else Color.WHITE
+    private val primaryTextColor: Int get() = if (isLight) Color.rgb(25, 28, 44) else Color.WHITE
     private val secondary: Int get() = if (isLight) Color.rgb(91, 99, 119) else 0xFFB8B0D2.toInt()
 
     companion object {
@@ -120,7 +120,7 @@ class NexusBrowserActivity : Activity() {
         brand.addView(TextView(this).apply {
             text = "PAWNY  /  NEXUS"
             textSize = 18f
-            setTextColor(foreground)
+            setTextColor(primaryTextColor)
             typeface = Typeface.DEFAULT_BOLD
         })
         brand.addView(TextView(this).apply {
@@ -141,7 +141,7 @@ class NexusBrowserActivity : Activity() {
             setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_GO
             textSize = 14f
-            setTextColor(foreground)
+            setTextColor(primaryTextColor)
             setHintTextColor(secondary)
             background = glassSurface()
             setPadding(dp(13), dp(7), dp(13), dp(7))
@@ -699,7 +699,7 @@ class NexusBrowserActivity : Activity() {
         text = label
         textSize = if (label.length > 8) 9f else 12f
         isAllCaps = false
-        setTextColor(foreground)
+        setTextColor(primaryTextColor)
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
             if (isLight) intArrayOf(0xFFE6EAF5.toInt(), 0xFFD8DFF0.toInt())
