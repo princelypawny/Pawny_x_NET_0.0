@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
         })
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14),0,0,0) }
         brand.addView(txt("PAWNY X NETWORK",21f,white,true))
-        brand.addView(txt("NEXUS EDITION  •  VPN / NETWORK / GAMING",10f,muted,true))
+        brand.addView(txt("NETWORK INTELLIGENCE  •  THINK AHEAD. MOVE DIFFERENT.",10f,muted,true))
         header.addView(brand)
         root.addView(header, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(18) })
 
@@ -100,8 +100,8 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER_HORIZONTAL
             bottomMargin = dp(4)
         })
-        hero.addView(txt("NEXUS CORE",17f,white,true).apply { gravity = Gravity.CENTER })
-        hero.addView(txt("OWN YOUR CONNECTION  •  STAY IN CONTROL",9f,muted,true).apply {
+        hero.addView(txt("A PAWN CAN BE ANYTHING.",17f,white,true).apply { gravity = Gravity.CENTER })
+        hero.addView(txt("THE BOARD IS YOURS. MAKE EVERY MOVE COUNT.",9f,muted,true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(5), 0, dp(2))
         })
@@ -182,6 +182,22 @@ class MainActivity : ComponentActivity() {
             }
         })
 
+        val intelligence = card(root)
+        intelligence.addView(section("NEXUS INTELLIGENCE","Adaptive guidance from measured connection quality"))
+        intelligence.addView(txt("PAWNY reads TCP latency, timing variation and failed samples, then recommends a suitable policy. It does not fake signal strength or secretly throttle other apps.",12f,muted,false))
+        intelligence.addView(btn("Run Network Autopilot",accent) { showPolicy(NetworkIntent.AUTO) })
+        val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        modes.addView(btn("Game Mode",panel) { showPolicy(NetworkIntent.GAME) }, LinearLayout.LayoutParams(0,dp(48),1f))
+        modes.addView(btn("Stream Mode",panel) { showPolicy(NetworkIntent.STREAM) }, LinearLayout.LayoutParams(0,dp(48),1f).apply { leftMargin=dp(8) })
+        intelligence.addView(modes)
+
+        val smart = card(root)
+        smart.addView(section("SMART BROWSE  •  NEXUS CACHE","Browse and keep selected pages for offline reading"))
+        smart.addView(btn("Open Smart Browse",accent) { startActivity(Intent(this,NexusBrowserActivity::class.java)) })
+        smart.addView(btn("Data Saver policy",panel) { showPolicy(NetworkIntent.DATA_SAVER) })
+        smart.addView(btn("Open VPN Super",panel) { openVpnSuper() })
+        smart.addView(txt("VPN Super remains a separate app. Android allows one active VpnService tunnel at a time; PAWNY can detect VPN transport but cannot read its private Mbps display or control it without an official integration.",10f,muted,false))
+
         val tools = card(root)
         tools.addView(section("NETWORK TOOLS","Diagnostics and device information"))
         tools.addView(btn("DNS resolution test",accent) {
@@ -218,7 +234,7 @@ class MainActivity : ComponentActivity() {
                 }, { "Unable to read counters: " + it.message }))
             }
         })
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.3.3\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.4.0\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         setContentView(ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg); addView(root) })
@@ -327,6 +343,37 @@ class MainActivity : ComponentActivity() {
             }
             .setNegativeButton("Close", null)
             .show()
+    }
+    private fun showPolicy(intent: NetworkIntent) = worker.execute {
+        show("Measuring connection samples…")
+        val probe = runCatching { NetworkProbe.run("1.1.1.1",443,5,2500) }.getOrNull()
+        val metered = runCatching {
+            val cm = getSystemService(CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            cm.isActiveNetworkMetered
+        }.getOrDefault(true)
+        val advice = NetworkIntelligence.advise(intent, metered, probe)
+        val report = buildString {
+            append(advice.title).append("\n").append(advice.condition)
+            append("\nLatency: ").append(advice.latencyMs?.let { "$it ms" } ?: "Unavailable")
+            append("\nJitter: ").append(advice.jitterMs?.let { "$it ms" } ?: "Unavailable")
+            append("\nFailed TCP samples: ").append(advice.failedPercent?.let { "$it%" } ?: "Unavailable")
+            append("\nMetered connection: ").append(if(advice.metered) "Yes" else "No / unknown")
+            append("\n\nRECOMMENDED MOVES")
+            advice.actions.forEachIndexed { index, action -> append("\n").append(index + 1).append(". ").append(action) }
+            append("\n\nThese are recommendations, not packet shaping or a guaranteed speed boost.")
+        }
+        show(report)
+    }
+    private fun openVpnSuper() {
+        val apps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+        val match = apps.firstOrNull { app ->
+            val label = packageManager.getApplicationLabel(app).toString().lowercase()
+            label.contains("vpn super") || app.packageName.lowercase().contains("vpn.super")
+        }
+        val launch = match?.let { packageManager.getLaunchIntentForPackage(it.packageName) }
+        if (launch != null) runCatching { startActivity(launch) }
+            .onFailure { show("Could not open VPN Super: " + it.message) }
+        else show("VPN Super was not found among launchable apps. Open it manually, connect there, then return to PAWNY.")
     }
     private fun openExternal(url:String) {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
