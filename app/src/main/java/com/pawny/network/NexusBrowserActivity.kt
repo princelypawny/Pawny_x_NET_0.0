@@ -447,16 +447,17 @@ class NexusBrowserActivity : Activity() {
         val caps = network?.let(connectivity::getNetworkCapabilities)
         val metered = runCatching { connectivity.isActiveNetworkMetered }.getOrDefault(true)
         val validated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-        val cacheFirst = metered || !validated
+        val downstreamKbps = caps?.linkDownstreamBandwidthKbps
+        val cacheFirst = NexusCachePolicy.shouldUseCacheFirst(metered, validated, downstreamKbps)
         web.settings.cacheMode = if (cacheFirst) {
             android.webkit.WebSettings.LOAD_CACHE_ELSE_NETWORK
         } else {
             android.webkit.WebSettings.LOAD_DEFAULT
         }
         note.text = if (cacheFirst) {
-            "AUTOPILOT: CACHE-FIRST • metered or unvalidated connection. PAWNY prioritizes locally cached page resources."
+            "AUTOPILOT: CACHE-FIRST • metered, unvalidated, or Android-estimated slow link (${downstreamKbps ?: 0} Kbps). PAWNY prioritizes locally cached page resources."
         } else {
-            "AUTOPILOT: BALANCED • validated unmetered connection. WebView uses its normal cache policy."
+            "AUTOPILOT: BALANCED • validated unmetered link. Android estimate: ${downstreamKbps ?: 0} Kbps. WebView uses its normal cache policy."
         }
     }
 
