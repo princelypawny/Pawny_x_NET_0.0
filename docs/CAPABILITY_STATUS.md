@@ -13,7 +13,7 @@ This document separates implemented source behaviour from limits and real-device
 - Five-second device-wide RX/TX traffic-rate sample from Android TrafficStats; this is observed traffic during the sample, not a controlled throughput benchmark.
 - Per-UID traffic counters for launcher-visible apps where Android exposes them; since-boot counters, not carrier billing totals.
 - Evidence-based Auto, Game, Stream, Browse and Data Saver policy recommendations.
-- Nexus Smart Browse with metered/unvalidated cache-first adaptation, JavaScript/DOM storage disabled, HTTP(S) navigation, persistent image-loading data-saver toggle, and user-triggered MHTML archives.
+- Nexus Smart Browse with metered/unvalidated cache-first adaptation, JavaScript/DOM storage disabled, HTTP(S) navigation, persistent image-loading data-saver toggle, user-triggered MHTML archives, and HTTPS downloads delegated to Android Download Manager with progress status and retry for failures.
 - Nexus offline vault capped at 50 pages / 50 MiB, oldest-first cleanup, cache usage statistics, empty-archive recovery and saved-page clearing.
 - Gaming Mode selected app, session timer, keep-screen-awake while PAWNY is foreground, and optional Priority DND with saved previous filter and restoration attempt.
 - VPN Super launch helper where Android package visibility permits, and Android active VPN transport detection.
@@ -27,7 +27,7 @@ This document separates implemented source behaviour from limits and real-device
 - No private VPN Super Mbps scraping, app-private reconnect controls, or VPN takeover. Android VPN transport state does not identify the owning app or prove a peer handshake.
 - No SSH/TLS packet tunnel, tun2socks, UI-managed per-app VPN routing, or global cross-app compression/cache.
 - No automatic quality adjustment inside third-party streaming or game apps.
-- MHTML offline archives cannot guarantee full offline behaviour for dynamic or authenticated sites.
+- MHTML offline archives cannot guarantee full offline behaviour for dynamic or authenticated sites. Download Manager retries are subject to Android/network policy; authenticated downloads may fail if a site requires transient headers or session state.
 - No packet-level DNS/IPv4/IPv6 leak verification.
 
 ## Known release risks
