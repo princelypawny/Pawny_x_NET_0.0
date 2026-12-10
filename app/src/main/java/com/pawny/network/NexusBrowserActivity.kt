@@ -94,7 +94,7 @@ class NexusBrowserActivity : Activity() {
     }
 
     private fun saveOfflineCopy() {
-        val url = web.url ?: run { note.text = "Open a page first."; return }
+        if (web.url == null) { note.text = "Open a page first."; return }
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val file = File(offlineVaultDir, "page_$stamp.mht")
         web.saveWebArchive(file.absolutePath, false) { path ->
@@ -105,7 +105,10 @@ class NexusBrowserActivity : Activity() {
     }
 
     private fun showSavedPages() {
-        val files = cacheDir.listFiles()?.filter { it.isFile && it.extension == "mht" }?.sortedByDescending { it.lastModified() }.orEmpty()
+        val files = offlineVaultDir.listFiles()
+            ?.filter { it.isFile && it.extension.equals("mht", ignoreCase = true) }
+            ?.sortedByDescending { it.lastModified() }
+            .orEmpty()
         if (files.isEmpty()) { note.text = "No offline pages saved yet."; return }
         val names = files.map { it.name }.toTypedArray()
         android.app.AlertDialog.Builder(this)
