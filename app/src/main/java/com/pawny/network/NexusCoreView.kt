@@ -18,6 +18,7 @@ class NexusCoreView(context: Context) : View(context) {
     private val gold = 0xFFFFC66E.toInt()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var phase = 0f
+    private var motionEnabled = true
 
     init {
         contentDescription = "A crowned purple pawn stands on a glass chessboard as a golden king falls"
@@ -32,10 +33,22 @@ class NexusCoreView(context: Context) : View(context) {
         addUpdateListener { phase = it.animatedValue as Float; invalidate() }
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); if (windowVisibility == VISIBLE && !animator.isStarted) animator.start() }
+    fun setMotionEnabled(enabled: Boolean) {
+        motionEnabled = enabled
+        if (enabled && isAttachedToWindow && windowVisibility == VISIBLE) {
+            if (!animator.isStarted) animator.start()
+        } else {
+            animator.cancel()
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (motionEnabled && windowVisibility == VISIBLE && !animator.isStarted) animator.start()
+    }
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
-        if (visibility == VISIBLE) {
+        if (visibility == VISIBLE && motionEnabled) {
             if (!animator.isStarted) animator.start()
         } else {
             animator.cancel()
