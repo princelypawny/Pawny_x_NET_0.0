@@ -3,7 +3,7 @@
 Android network-intelligence app for Android 8.0+ (API 26+). The product is a network diagnostics and supported local adaptation app; VPN is an optional protection layer.
 
 ## Active development branch
-`codex/engine-3.0-nexus-toggle`
+`codex/pawny-network-2.5-upgrade`
 
 ## Build and release
 Requires JDK 17 and Android SDK 35:
@@ -33,11 +33,14 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 - WireGuard userspace VPN backend and up to 20 named encrypted profiles in Android Keystore-backed storage.
 - Gaming Mode with keep-screen-awake while PAWNY is foreground and optional user-authorized Priority DND with previous-setting restoration.
 
-- Shared TikTok/Instagram/other social links can be opened in Nexus. Downloading works only when the platform exposes a normal public HTTPS file response; DRM, private, login-gated, blob-based and platform-restricted media are not extracted or bypassed.\n\n## Honest platform limits
+- Shared TikTok/Instagram/other social links can be opened in Nexus. Downloading works only when the platform exposes a normal public HTTPS file response; DRM, private, login-gated, blob-based and platform-restricted media are not extracted or bypassed.
+
+## Honest platform limits
 - Android does not let an ordinary app boost radio signal, reserve carrier bandwidth, shape another app's traffic, kill arbitrary background apps, or force a Wi-Fi/mobile handover.
 - TCP failed samples are reachability failures, not true packet loss. UDP DNS response failures are application-level estimates and can be affected by resolver filtering. Neither is a substitute for packet capture or a game-server measurement.
 - Device-wide RX/TX rates are observed traffic during the sample window, not maximum line speed or a controlled speed test.
-- Nexus ad/tracker filtering is a best-effort host denylist for WebView requests. WebView request interception does not see every request or redirect, so this is not system-wide ad blocking or a complete malware/phishing detector. Android WebView Safe Browsing provides the browser threat interstitial when supported by the installed WebView provider.\n- Nexus offline archives depend on WebView and site behaviour; they do not guarantee that every dynamic page works offline.
+- Nexus ad/tracker filtering is a best-effort host denylist for WebView requests. WebView request interception does not see every request or redirect, so this is not system-wide ad blocking or a complete malware/phishing detector. Android WebView Safe Browsing provides the browser threat interstitial when supported by the installed WebView provider.
+- Nexus offline archives depend on WebView and site behaviour; they do not guarantee that every dynamic page works offline.
 - VPN transport detection does not prove a remote peer handshake, absence of DNS/IP leaks, or which VPN app owns the tunnel.
 - Android 11 physical-device acceptance, VPN Super reconnect behaviour, visual acceptance, and Secure Browse false-positive testing remain release gates.
 
