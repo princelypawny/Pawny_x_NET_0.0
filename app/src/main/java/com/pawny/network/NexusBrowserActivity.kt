@@ -24,6 +24,8 @@ class NexusBrowserActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var address: EditText
     private lateinit var note: TextView
+    private lateinit var imagesButton: Button
+    private var imagesEnabled = true
     private val ink = Color.rgb(8, 7, 19)
     private val violet = Color.rgb(157, 112, 255)
     private val offlineVaultDir by lazy { File(filesDir, "nexus_cache").apply { mkdirs() } }
@@ -53,6 +55,7 @@ class NexusBrowserActivity : Activity() {
             background = glassSurface()
             elevation = dp(5).toFloat()
         })
+        imagesEnabled = getSharedPreferences("nexus_settings", MODE_PRIVATE).getBoolean("images_enabled", true)
         address = EditText(this).apply {
             hint = "Search or enter a website"
             setSingleLine(true)
@@ -68,7 +71,15 @@ class NexusBrowserActivity : Activity() {
         primaryActions.addView(action("SAVE OFFLINE") { saveOfflineCopy() }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(6) })
         primaryActions.addView(action("SAVED") { showSavedPages() }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(6) })
         val utilityActions = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        utilityActions.addView(action("CACHE INFO") { showCacheStats() }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        imagesButton = action(if (imagesEnabled) "IMAGES: ON" else "IMAGES: OFF") {
+            imagesEnabled = !imagesEnabled
+            getSharedPreferences("nexus_settings", MODE_PRIVATE).edit().putBoolean("images_enabled", imagesEnabled).apply()
+            if (::web.isInitialized) web.settings.loadsImagesAutomatically = imagesEnabled
+            imagesButton.text = if (imagesEnabled) "IMAGES: ON" else "IMAGES: OFF"
+            note.text = if (imagesEnabled) "Page images enabled. Turn them off to reduce image data use." else "Page images disabled. Text and page navigation remain available where supported."
+        }
+        utilityActions.addView(imagesButton, LinearLayout.LayoutParams(0, dp(40), 1f))
+        utilityActions.addView(action("CACHE INFO") { showCacheStats() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
         utilityActions.addView(action("RECOVER") { recoverCache() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
         actions.addView(primaryActions)
         actions.addView(utilityActions)
@@ -83,7 +94,7 @@ class NexusBrowserActivity : Activity() {
         web = WebView(this).apply {
             settings.javaScriptEnabled = false
             settings.domStorageEnabled = false
-            settings.loadsImagesAutomatically = true
+            settings.loadsImagesAutomatically = imagesEnabled
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.allowFileAccessFromFileURLs = false
