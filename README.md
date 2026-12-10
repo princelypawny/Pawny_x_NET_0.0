@@ -3,7 +3,7 @@
 Android network-intelligence app for Android 8.0+ (API 26+). The product is a network diagnostics and supported local adaptation app; VPN is an optional protection layer.
 
 ## Active development branch
-`codex/pawny-network-2.6-nextgen`
+`codex/pawny-network-2.6-release`
 
 ## Build and release
 Requires JDK 17 and Android SDK 35:
