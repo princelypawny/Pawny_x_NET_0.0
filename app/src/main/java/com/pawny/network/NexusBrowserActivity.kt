@@ -3,6 +3,7 @@ package com.pawny.network
 import android.app.Activity
 import android.app.DownloadManager
 import android.os.Bundle
+import android.view.inputmethod.EditorInfo
 import android.os.Environment
 import android.net.ConnectivityManager
 import android.net.Network
@@ -64,10 +65,21 @@ class NexusBrowserActivity : Activity() {
         address = EditText(this).apply {
             hint = "Search or enter a website"
             setSingleLine(true)
+            imeOptions = EditorInfo.IME_ACTION_GO
             setTextColor(Color.WHITE)
             setHintTextColor(0xFFAAA2C5.toInt())
             background = glassSurface()
             setPadding(dp(12), dp(8), dp(12), dp(8))
+            setOnEditorActionListener { _, actionId, event ->
+                val keyboardEnter = event?.keyCode == android.view.KeyEvent.KEYCODE_ENTER &&
+                    event.action == android.view.KeyEvent.ACTION_UP
+                if (actionId == EditorInfo.IME_ACTION_GO ||
+                    actionId == EditorInfo.IME_ACTION_SEARCH ||
+                    actionId == EditorInfo.IME_ACTION_DONE || keyboardEnter) {
+                    loadAddress()
+                    true
+                } else false
+            }
         }
         root.addView(address)
         val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -174,11 +186,12 @@ class NexusBrowserActivity : Activity() {
 
     private fun loadAddress() {
         val raw = address.text.toString().trim()
+        if (raw.isBlank()) return
         val url = when {
-            raw.isBlank() -> return
-            raw.startsWith("http://") || raw.startsWith("https://") -> raw
-            raw.contains('.') && !raw.contains(' ') -> "https://$raw"
-            else -> "https://www.google.com/search?q=" + android.net.Uri.encode(raw)
+            raw.startsWith("https://", ignoreCase = true) ||
+                raw.startsWith("http://", ignoreCase = true) -> raw
+            raw.contains(' ') || !raw.contains('.') -> "https://www.google.com/search?q=" + android.net.Uri.encode(raw)
+            else -> "https://$raw"
         }
         web.loadUrl(url)
     }
