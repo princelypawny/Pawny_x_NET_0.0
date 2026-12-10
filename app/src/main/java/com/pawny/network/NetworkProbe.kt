@@ -15,7 +15,7 @@ data class ProbeResult(
     val failedSamplePercent: Int
 ) {
     fun asText(): String = buildString {
-        append("TCP probe: ").append(target)
+        append("TCP reachability probe: ").append(target)
         append("\nSamples: ").append(successful).append('/').append(samples)
         append("\nLatency min/avg/max: ")
         append(minMs?.let { "${it} ms" } ?: "—").append(" / ")
@@ -30,7 +30,7 @@ data class ProbeResult(
 object NetworkProbe {
     fun run(host: String = "1.1.1.1", port: Int = 443, samples: Int = 5, timeoutMs: Int = 2500): ProbeResult {
         require(samples in 1..10) { "Samples must be 1–10" }
-        require(port in 1..65535) { "Invalid TCP port" }
+        require(port in 1..65535) { "Invalid probe port" }
         require(timeoutMs in 100..15_000) { "Timeout must be 100–15000 ms" }
         require(host.isNotBlank() && host.length <= 253 && host.none { it.isWhitespace() }) { "Invalid probe host" }
         val timings = mutableListOf<Long>()
