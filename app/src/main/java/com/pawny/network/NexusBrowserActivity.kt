@@ -2,6 +2,9 @@ package com.pawny.network
 
 import android.app.Activity
 import android.os.Bundle
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.view.Gravity
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -24,6 +27,8 @@ class NexusBrowserActivity : Activity() {
     private val ink = Color.rgb(8, 7, 19)
     private val violet = Color.rgb(157, 112, 255)
     private val offlineVaultDir by lazy { File(filesDir, "nexus_cache").apply { mkdirs() } }
+    private lateinit var connectivity: ConnectivityManager
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     companion object {
         private const val MAX_CACHE_FILES = 50
@@ -79,6 +84,17 @@ class NexusBrowserActivity : Activity() {
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         address.setText("https://")
+        connectivity = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        applyAutopilotCachePolicy()
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) { runOnUiThread { applyAutopilotCachePolicy() } }
+            override fun onLost(network: Network) { runOnUiThread { applyAutopilotCachePolicy() } }
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                runOnUiThread { applyAutopilotCachePolicy() }
+            }
+        }
+        networkCallback = callback
+        runCatching { connectivity.registerDefaultNetworkCallback(callback) }
     }
 
     private fun action(label: String, click: () -> Unit) = Button(this).apply {
@@ -150,6 +166,27 @@ class NexusBrowserActivity : Activity() {
     }
 
 
+
+    /** Autopilot adapts PAWNY's own WebView cache policy; it does not alter carrier or other apps. */
+    private fun applyAutopilotCachePolicy() {
+        if (!::web.isInitialized || !::connectivity.isInitialized) return
+        val network = connectivity.activeNetwork
+        val caps = network?.let(connectivity::getNetworkCapabilities)
+        val metered = runCatching { connectivity.isActiveNetworkMetered }.getOrDefault(true)
+        val validated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        val cacheFirst = metered || !validated
+        web.settings.cacheMode = if (cacheFirst) {
+            android.webkit.WebSettings.LOAD_CACHE_ELSE_NETWORK
+        } else {
+            android.webkit.WebSettings.LOAD_DEFAULT
+        }
+        note.text = if (cacheFirst) {
+            "AUTOPILOT: CACHE-FIRST • metered or unvalidated connection. PAWNY prioritizes locally cached page resources."
+        } else {
+            "AUTOPILOT: BALANCED • validated unmetered connection. WebView uses its normal cache policy."
+        }
+    }
+
     private fun showCacheStats() {
         val files = offlineVaultDir.listFiles()
             ?.filter { it.isFile && it.extension.equals("mht", ignoreCase = true) }
@@ -198,6 +235,8 @@ class NexusBrowserActivity : Activity() {
     }
 
     override fun onDestroy() {
+        networkCallback?.let { callback -> runCatching { connectivity.unregisterNetworkCallback(callback) } }
+        networkCallback = null
         if (::web.isInitialized) web.destroy()
         super.onDestroy()
     }
