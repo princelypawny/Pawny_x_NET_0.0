@@ -1,10 +1,10 @@
-# PAWNY X NETWORK 2.5.0 release checklist
+# PAWNY X NETWORK 2.6.0 release checklist
 
 ## Automated CI
 - [ ] Unit tests pass.
 - [ ] Debug APK assembles and verifies.
 - [ ] Signed release APK assembles using the existing user-owned keystore.
-- [ ] Both APKs report application ID `com.pawny.network`, version code `209`, version name `2.5.0`.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `209`, version name `2.6.0`.
 - [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
 - [ ] SHA-256 checksums are generated and published for both APKs.
 - [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
