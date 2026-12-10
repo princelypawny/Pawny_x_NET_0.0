@@ -41,7 +41,7 @@ class NexusBrowserActivity : Activity() {
         window.navigationBarColor = ink
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(14, 14, 14, 14)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
             setBackgroundColor(ink)
         }
         root.addView(TextView(this).apply {
@@ -49,23 +49,29 @@ class NexusBrowserActivity : Activity() {
             textSize = 19f
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(4, 6, 4, 12)
+            setPadding(dp(14), dp(14), dp(14), dp(14))
+            background = glassSurface()
+            elevation = dp(5).toFloat()
         })
         address = EditText(this).apply {
             hint = "Search or enter a website"
             setSingleLine(true)
             setTextColor(Color.WHITE)
             setHintTextColor(0xFFAAA2C5.toInt())
-            setBackgroundColor(0xFF211A35.toInt())
-            setPadding(12, 8, 12, 8)
+            background = glassSurface()
+            setPadding(dp(12), dp(8), dp(12), dp(8))
         }
         root.addView(address)
-        val actions = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        actions.addView(action("GO") { loadAddress() })
-        actions.addView(action("SAVE OFFLINE") { saveOfflineCopy() })
-        actions.addView(action("SAVED") { showSavedPages() })
-        actions.addView(action("CACHE INFO") { showCacheStats() })
-        actions.addView(action("RECOVER") { recoverCache() })
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val primaryActions = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        primaryActions.addView(action("GO") { loadAddress() }, LinearLayout.LayoutParams(0, dp(44), 1f))
+        primaryActions.addView(action("SAVE OFFLINE") { saveOfflineCopy() }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(6) })
+        primaryActions.addView(action("SAVED") { showSavedPages() }, LinearLayout.LayoutParams(0, dp(44), 1f).apply { leftMargin = dp(6) })
+        val utilityActions = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        utilityActions.addView(action("CACHE INFO") { showCacheStats() }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        utilityActions.addView(action("RECOVER") { recoverCache() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
+        actions.addView(primaryActions)
+        actions.addView(utilityActions)
         root.addView(actions)
         note = TextView(this).apply {
             text = "Repeat-visit cache is managed by Android WebView. Offline copies are saved only when you tap SAVE OFFLINE."
@@ -78,8 +84,29 @@ class NexusBrowserActivity : Activity() {
             settings.javaScriptEnabled = false
             settings.domStorageEnabled = false
             settings.loadsImagesAutomatically = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.allowFileAccessFromFileURLs = false
+            settings.allowUniversalAccessFromFileURLs = false
+            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
-            webViewClient = WebViewClient()
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+                    val uri = request.url
+                    val scheme = uri.scheme?.lowercase(Locale.US)
+                    if (scheme == "http" || scheme == "https") return false
+                    if (scheme == "file") {
+                        val path = runCatching { File(uri.path ?: "").canonicalPath }.getOrNull()
+                        val vaultPath = runCatching { offlineVaultDir.canonicalPath + File.separator }.getOrNull()
+                        return path == null || vaultPath == null || !path.startsWith(vaultPath)
+                    }
+                    return true
+                }
+                override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                    super.onPageStarted(view, url, favicon)
+                    address.setText(url)
+                }
+            }
         }
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
@@ -97,11 +124,29 @@ class NexusBrowserActivity : Activity() {
         runCatching { connectivity.registerDefaultNetworkCallback(callback) }
     }
 
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun glassSurface() = android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+        intArrayOf(0xEE30204F.toInt(), 0xE610172C.toInt(), 0xE9231A40.toInt())
+    ).apply {
+        cornerRadius = dp(18).toFloat()
+        setStroke(dp(1), 0x8865E8E0.toInt())
+    }
+
     private fun action(label: String, click: () -> Unit) = Button(this).apply {
         text = label
+        textSize = 10f
         isAllCaps = false
         setTextColor(Color.WHITE)
-        setBackgroundColor(0xFF38265E.toInt())
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xFF6745A0.toInt(), 0xFF32244F.toInt())
+        ).apply {
+            cornerRadius = dp(12).toFloat()
+            setStroke(dp(1), 0x665F6688)
+        }
+        stateListAnimator = null
         setOnClickListener { click() }
     }
 
