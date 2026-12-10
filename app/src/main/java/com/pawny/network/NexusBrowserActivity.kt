@@ -11,6 +11,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.os.Environment
 import android.view.Gravity
 import android.view.Menu
@@ -199,6 +200,9 @@ class NexusBrowserActivity : Activity() {
                 loadAddress()
                 note.text = "Shared link opened in Nexus. Downloads are offered only for ordinary public HTTPS files."
             }
+        } else if (intent?.action == Intent.ACTION_VIEW && intent.data != null) {
+            address.setText(intent.data.toString())
+            loadAddress()
         }
         connectivity = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         applyAutopilotCachePolicy()
@@ -516,7 +520,13 @@ class NexusBrowserActivity : Activity() {
                 .setVisibleInDownloadsUi(true)
                 .setAllowedOverMetered(true)
                 .setAllowedOverRoaming(false)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
+                .apply {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
+                    } else {
+                        setDestinationInExternalFilesDir(this@NexusBrowserActivity, Environment.DIRECTORY_DOWNLOADS, filename)
+                    }
+                }
             if (!userAgent.isNullOrBlank()) request.addRequestHeader("User-Agent", userAgent)
             val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
             if (!cookie.isNullOrBlank()) request.addRequestHeader("Cookie", cookie)
