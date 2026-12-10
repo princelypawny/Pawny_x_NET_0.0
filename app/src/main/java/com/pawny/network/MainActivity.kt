@@ -4,6 +4,9 @@ import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.VpnService
@@ -38,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var gaming: GamingModeController
     private lateinit var vpnToggle: Switch
     private var syncingVpnToggle = false
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     // Original PAWNY cyber-anime palette: midnight ink, electric violet and ion cyan.
     private val bg = Color.rgb(7,9,20)
     private val panel = Color.rgb(20,23,43)
@@ -521,6 +525,31 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun show(message:String) = runOnUiThread { status.text=message }
+
+    override fun onStart() {
+        super.onStart()
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        if (networkCallback == null) {
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) { refreshDashboard() }
+                override fun onLost(network: Network) { refreshDashboard() }
+                override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                    refreshDashboard()
+                }
+            }
+            networkCallback = callback
+            runCatching { cm.registerDefaultNetworkCallback(callback) }
+                .onFailure { show("Live network monitoring unavailable: ${it.message}") }
+        }
+    }
+
+    override fun onStop() {
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        networkCallback?.let { callback -> runCatching { cm.unregisterNetworkCallback(callback) } }
+        networkCallback = null
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         if (::gaming.isInitialized) gaming.restoreScreenFlag(this)
