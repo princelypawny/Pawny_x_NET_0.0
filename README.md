@@ -1,4 +1,4 @@
-# PAWNY X NETWORK — ENGINE 2.5.0
+# PAWNY X NETWORK — ENGINE 2.6.0
 
 Android network-intelligence app for Android 8.0+ (API 26+). The product is a network diagnostics and supported local adaptation app; VPN is an optional protection layer.
 
@@ -16,24 +16,24 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 
 ## Update compatibility
 - Stable application ID: `com.pawny.network`.
-- Current version: `2.5.0`, version code `209` (higher than 2.4.0 / 207).
+- Current version: `2.6.0`, version code `210` (higher than 2.4.0 / 207).
 - The release workflow uses the existing user-owned `PAWNY_RELEASE_*` GitHub secrets and does not generate a new signing key.
 - To update an installed release, install the new `app-release.apk` over the existing app. Do not uninstall first: a normal signed update retains app-private settings and encrypted VPN profiles.
 - Android rejects an update if the signing certificate differs, or if the new version code is lower. If installation reports an update/signature conflict, stop and inspect the installed app's signing certificate; do not clear app data as a workaround.
 - Debug APKs are debug-signed. Install the signed release APK for the production update path.
 
 ## Implemented features
-- Liquid-glass midnight / violet / cyan dashboard with compact Home / Boost / Nexus / Security navigation, a larger original animated crowned-pawn hero, battery-friendly motion pause, and a crowned-pawn adaptive launcher icon.
+- Liquid-glass dashboard with system / light / dark themes, a continuously animated violet-cyan network aura, a battery-aware motion pause, compact Home / Boost / Nexus / Security navigation, and a redesigned crowned-pawn adaptive launcher icon.
 - Network Autopilot diagnostics plus automatic adaptation of PAWNY Smart Browse cache policy when the default network is metered, unvalidated, or Android estimates a low downstream link rate.
 - Game Mode session timer, TCP reachability latency/jitter/failed-sample diagnostics, and UDP DNS response timing/failure estimate.
 - Stream and Data Saver guidance, plus a persistent Smart Browse image-loading toggle to reduce browser data use.
-- Nexus Smart Browse with keyboard search, shared-link intake, WebView Safe Browsing, JavaScript and DOM storage enabled for modern websites with file access disabled, host-based ad/tracker filtering with per-site trust allowlist, local MHTML offline saves, 50-page / 50 MiB storage limits, oldest-first cleanup, cache statistics and empty-archive recovery.
+- Nexus Browser with independent back / forward / home / reload controls, multi-tab management, an overflow menu, bookmarks, history, desktop-site request, WebView Safe Browsing, host-based ad/tracker filtering with per-site trust allowlist, local MHTML offline saves, 50-page / 50 MiB storage limits, oldest-first cleanup, cache statistics and empty-archive recovery.
 - Dashboard five-second device-wide RX/TX traffic-rate sample and per-app UID counters where Android exposes them.
 - Live default-network callback refresh and VPN detection across Android's visible network list, separate from PAWNY's own WireGuard service state. VPN Super can be opened when visible to Android, but its private app state and throughput are not read.
 - WireGuard userspace VPN backend and up to 20 named encrypted profiles in Android Keystore-backed storage.
 - Gaming Mode with keep-screen-awake while PAWNY is foreground and optional user-authorized Priority DND with previous-setting restoration.
 
-- Shared TikTok/Instagram/other social links can be opened in Nexus. Downloading works only when the platform exposes a normal public HTTPS file response; DRM, private, login-gated, blob-based and platform-restricted media are not extracted or bypassed.
+- Shared TikTok / Instagram / other social links open inside Nexus. Direct public HTTPS media files can be downloaded to the device Downloads folder, with a media-download action, progress/status list, open-file action and retry for failures. DRM, private, login-gated, blob-based, segmented and platform-restricted streams are not extracted or bypassed.
 
 ## Honest platform limits
 - Android does not let an ordinary app boost radio signal, reserve carrier bandwidth, shape another app's traffic, kill arbitrary background apps, or force a Wi-Fi/mobile handover.
