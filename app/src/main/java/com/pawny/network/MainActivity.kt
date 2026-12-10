@@ -21,6 +21,8 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.config.Config
 import java.io.ByteArrayInputStream
@@ -63,6 +65,17 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(20), dp(18), dp(20), dp(30))
             setBackgroundColor(bg)
         }
+        // Android 15 enforces edge-to-edge for targetSdk 35. Apply system-bar and
+        // display-cutout insets so the header and bottom content remain reachable.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            view.setPadding(dp(20) + bars.left, dp(18) + bars.top,
+                dp(20) + bars.right, dp(30) + bars.bottom)
+            insets
+        }
+
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(TextView(this).apply {
             text = "♟"; textSize = 31f; gravity = Gravity.CENTER; setTextColor(bg)
@@ -168,6 +181,7 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         setContentView(ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg); addView(root) })
+        ViewCompat.requestApplyInsets(root)
         gaming.restoreScreenFlag(this)
         refreshDashboard()
     }
