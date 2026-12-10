@@ -29,7 +29,7 @@ object NexusShieldPolicy {
         if (normalized.isBlank()) return false
         val trusted = trustedSites.any {
             val domain = it.trim().trimEnd('.').lowercase(Locale.US)
-            domain.isNotBlank() && (normalized == domain || normalized.endsWith(".$domain"))
+            domain.isNotBlank() && (normalized == domain)
         }
         if (trusted) return false
         return blockedDomains.any { normalized == it || normalized.endsWith(".$it") }
