@@ -1,11 +1,11 @@
-# PAWNY X NETWORK — Capability status (2.4.1)
+# PAWNY X NETWORK — Capability status (2.5.0)
 
 This document separates implemented source behaviour from limits and real-device release gates.
 
 ## Implemented
 - Android VPN client foundation (minimum API 26) using the WireGuard userspace backend.
 - Up to 20 named WireGuard profiles in an AES-256-GCM Android Keystore-backed vault, with encrypted names/configuration, atomic writes and legacy-profile migration.
-- Active network, Wi-Fi/mobile/VPN transport, Android validated-internet/captive-portal and metered-state reporting.
+- Active network, Wi-Fi/mobile/VPN transport across visible Android networks, Android validated-internet/captive-portal and metered-state reporting; PAWNY's own WireGuard service is reported separately.
 - Live default-network callbacks refresh the dashboard after network and VPN transport transitions.
 - TCP connection-time samples: min/average/max, mean successive timing delta and failed-sample percentage.
 - UDP DNS request/response samples to Cloudflare DNS with response time, timing variation and failed-response percentage. This is an application-level resolver-path estimate, not pure IP packet loss.
@@ -13,13 +13,13 @@ This document separates implemented source behaviour from limits and real-device
 - Five-second device-wide RX/TX traffic-rate sample from Android TrafficStats; this is observed traffic during the sample, not a controlled throughput benchmark.
 - Per-UID traffic counters for launcher-visible apps where Android exposes them; since-boot counters, not carrier billing totals.
 - Evidence-based Auto, Game, Stream, Browse and Data Saver policy recommendations.
-- Nexus Smart Browse with metered/unvalidated cache-first adaptation, JavaScript/DOM storage disabled, HTTP(S) navigation, persistent image-loading data-saver toggle, user-triggered MHTML archives, and HTTPS downloads delegated to Android Download Manager with progress status and retry for failures.
+- Nexus Smart Browse with keyboard Go/Search actions, shared text-link intake, metered/unvalidated cache-first adaptation, JavaScript/DOM storage disabled by default, WebView Safe Browsing, best-effort host-based ad/tracker filtering with persistent per-site allowlist and user toggle, persistent image-loading data-saver toggle, user-triggered MHTML archives, and HTTPS downloads delegated to Android Download Manager with progress status and retry for failures.
 - Nexus offline vault capped at 50 pages / 50 MiB, oldest-first cleanup, cache usage statistics, empty-archive recovery and saved-page clearing.
 - Gaming Mode selected app, session timer, keep-screen-awake while PAWNY is foreground, and optional Priority DND with saved previous filter and restoration attempt.
 - VPN Super launch helper where Android package visibility permits, and Android active VPN transport detection.
-- Liquid-glass dashboard surfaces and original animated pawn / chess-piece artwork.
+- Compact Home / Boost / Nexus / Security navigation, larger animated crowned-pawn home artwork with persistent motion pause, and crowned-pawn adaptive launcher icon.
 
-## Explicit limits — do not advertise as working
+- Shared social URLs are accepted by Nexus. Only normal public HTTPS download responses are downloaded; no DRM, login, private stream, blob URL or platform restriction bypass.\n\n## Explicit limits — do not advertise as working
 - No signal/radio boost, carrier route control, bandwidth reservation, cross-app traffic shaping, arbitrary background-app killing, or forced Wi-Fi/mobile handover.
 - TCP failed samples are not ICMP ping or packet loss.
 - UDP DNS response failures are not pure IP packet loss; resolver filtering and port blocking affect results.
@@ -27,7 +27,7 @@ This document separates implemented source behaviour from limits and real-device
 - No private VPN Super Mbps scraping, app-private reconnect controls, or VPN takeover. Android VPN transport state does not identify the owning app or prove a peer handshake.
 - No SSH/TLS packet tunnel, tun2socks, UI-managed per-app VPN routing, or global cross-app compression/cache.
 - No automatic quality adjustment inside third-party streaming or game apps.
-- MHTML offline archives cannot guarantee full offline behaviour for dynamic or authenticated sites. Download Manager retries are subject to Android/network policy; authenticated downloads may fail if a site requires transient headers or session state.
+- Host-based WebView ad/tracker filtering is best effort only; WebView request interception does not observe every request or redirect and cannot provide system-wide blocking. Safe Browsing depends on the installed WebView provider.\n- MHTML offline archives cannot guarantee full offline behaviour for dynamic or authenticated sites. Download Manager retries are subject to Android/network policy; authenticated downloads may fail if a site requires transient headers or session state.
 - No packet-level DNS/IPv4/IPv6 leak verification.
 
 ## Known release risks
