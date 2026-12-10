@@ -32,7 +32,15 @@ class NexusCoreView(context: Context) : View(context) {
         addUpdateListener { phase = it.animatedValue as Float; invalidate() }
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); if (!animator.isStarted) animator.start() }
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); if (windowVisibility == VISIBLE && !animator.isStarted) animator.start() }
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == VISIBLE) {
+            if (!animator.isStarted) animator.start()
+        } else {
+            animator.cancel()
+        }
+    }
     override fun onDetachedFromWindow() { animator.cancel(); super.onDetachedFromWindow() }
 
     override fun onDraw(canvas: Canvas) {
