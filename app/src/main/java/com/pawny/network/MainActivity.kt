@@ -529,7 +529,7 @@ class MainActivity : ComponentActivity() {
         }.getOrElse { "Vault unavailable: ${it.message ?: it.javaClass.simpleName}" }
         val dashboard = buildString {
             append("CONNECTION HEALTH")
-            append("\nVPN SERVICE      ").append(state)
+            append("\nPAWNY WIREGUARD  ").append(state)
             append("\nACTIVE PROFILE   ").append(profileSummary)
             append("\nGAMING MODE      ").append(if (gaming.isActive) "ON" else "OFF")
             append("\nSELECTED GAME    ").append(gaming.selectedLabel ?: "Not selected")
