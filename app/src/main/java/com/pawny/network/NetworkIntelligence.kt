@@ -59,8 +59,9 @@ object NetworkIntelligence {
                 "Avoid claiming a signal boost: PAWNY cannot change radio power or carrier routing."
             ) else listOf(
                 "Connection samples look usable; keep the balanced policy.",
+                "Nexus Smart Browse automatically changes its cache policy on metered or unvalidated networks.",
                 "Re-check after a network handover or when apps report buffering.",
-                "No background traffic shaping has been applied."
+                "No cross-app traffic shaping has been applied."
             )
         }
         val condition = when {
