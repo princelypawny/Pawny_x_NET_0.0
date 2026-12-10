@@ -16,7 +16,21 @@ CLIENT_NAME="${CLIENT_NAME:-pawny-android}"
 OUT_DIR="${OUT_DIR:-/root/pawny-wireguard}"
 
 if [[ "${EUID}" -ne 0 ]]; then echo "Run as root: sudo -E bash $0"; exit 1; fi
-if [[ -z "$WG_ENDPOINT" ]]; then echo "Set WG_ENDPOINT to this VM's public IPv4 or DNS name."; exit 1; fi
+if [[ -z "$WG_ENDPOINT" || ! "$WG_ENDPOINT" =~ ^[A-Za-z0-9.-]+$ ]]; then
+  echo "Set WG_ENDPOINT to a public IPv4 address or DNS hostname (IPv6 literals are not supported by this bootstrap)."
+  exit 1
+fi
+if [[ ! "$WG_PORT" =~ ^[0-9]+$ ]] || (( WG_PORT < 1 || WG_PORT > 65535 )); then
+  echo "WG_PORT must be an integer from 1 to 65535."
+  exit 1
+fi
+if [[ ! "$WG_IF" =~ ^[A-Za-z0-9_.-]{1,15}$ ]]; then echo "WG_IF must be a valid Linux interface name."; exit 1; fi
+if [[ ! "$CLIENT_NAME" =~ ^[A-Za-z0-9_.-]{1,48}$ ]]; then echo "CLIENT_NAME may contain only letters, numbers, dot, underscore and hyphen."; exit 1; fi
+if [[ -e "/etc/wireguard/$WG_IF.conf" || -e "$OUT_DIR/server_private.key" || -e "$OUT_DIR/client_private.key" ]]; then
+  echo "An existing PAWNY/WireGuard installation was detected. Refusing to overwrite keys or profiles."
+  echo "Back up and deliberately remove the existing installation before reinstalling."
+  exit 1
+fi
 if ! command -v apt-get >/dev/null 2>&1; then echo "This bootstrap currently supports Ubuntu/Debian apt systems."; exit 1; fi
 
 export DEBIAN_FRONTEND=noninteractive
@@ -48,8 +62,8 @@ Address = $SERVER_ADDR
 ListenPort = $WG_PORT
 PrivateKey = $SERVER_PRIVATE
 SaveConfig = false
-PostUp = iptables -t nat -A POSTROUTING -s $WG_NET -o $WAN_IF -j MASQUERADE; iptables -A FORWARD -i $WG_IF -j ACCEPT; iptables -A FORWARD -o $WG_IF -j ACCEPT
-PostDown = iptables -t nat -D POSTROUTING -s $WG_NET -o $WAN_IF -j MASQUERADE; iptables -D FORWARD -i $WG_IF -j ACCEPT; iptables -D FORWARD -o $WG_IF -j ACCEPT
+PostUp = iptables -C FORWARD -i $WG_IF -o $WAN_IF -s $WG_NET -j ACCEPT || iptables -A FORWARD -i $WG_IF -o $WAN_IF -s $WG_NET -j ACCEPT; iptables -C FORWARD -i $WAN_IF -o $WG_IF -d $WG_NET -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT || iptables -A FORWARD -i $WAN_IF -o $WG_IF -d $WG_NET -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT; iptables -t nat -C POSTROUTING -s $WG_NET -o $WAN_IF -j MASQUERADE || iptables -t nat -A POSTROUTING -s $WG_NET -o $WAN_IF -j MASQUERADE
+PostDown = iptables -D FORWARD -i $WG_IF -o $WAN_IF -s $WG_NET -j ACCEPT || true; iptables -D FORWARD -i $WAN_IF -o $WG_IF -d $WG_NET -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT || true; iptables -t nat -D POSTROUTING -s $WG_NET -o $WAN_IF -j MASQUERADE || true
 
 [Peer]
 PublicKey = $CLIENT_PUBLIC
