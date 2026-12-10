@@ -99,10 +99,13 @@ class MainActivity : ComponentActivity() {
         }
 
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(TextView(this).apply {
-            text = "♟"; textSize = 31f; gravity = Gravity.CENTER; setTextColor(bg)
-            background = shape(accent,18); layoutParams = LinearLayout.LayoutParams(dp(58),dp(58))
-        })
+        header.addView(android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.ic_pawny_mark)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            contentDescription = "PAWNY crowned pawn emblem"
+            background = shape(panel,18)
+            setPadding(dp(3),dp(3),dp(3),dp(3))
+        }, LinearLayout.LayoutParams(dp(58),dp(58)))
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14),0,0,0) }
         brand.addView(txt("PAWNY X NETWORK",21f,white,true))
         brand.addView(txt("NETWORK INTELLIGENCE  •  THINK AHEAD. MOVE DIFFERENT.",10f,muted,true))
@@ -485,10 +488,11 @@ class MainActivity : ComponentActivity() {
     private fun shape(color:Int,radius:Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun glassShape() = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
-        intArrayOf(0xEE30204F.toInt(), 0xE610172C.toInt(), 0xE9231A40.toInt())
+        if (lightTheme) intArrayOf(0xF7FFFFFF.toInt(), 0xF2F0F3FB.toInt(), 0xF8EAF0FC.toInt())
+        else intArrayOf(0xEE30204F.toInt(), 0xE610172C.toInt(), 0xE9231A40.toInt())
     ).apply {
         cornerRadius = dp(24).toFloat()
-        setStroke(dp(1), 0x8865E8E0.toInt())
+        setStroke(dp(1), if (lightTheme) 0x554F5A78 else 0x8865E8E0.toInt())
     }
     private fun txt(s:String,size:Float,color:Int,bold:Boolean) = TextView(this).apply {
         text=s; textSize=size; setTextColor(color); includeFontPadding=true
@@ -513,15 +517,28 @@ class MainActivity : ComponentActivity() {
     }
     private fun btn(s:String,color:Int,action:()->Unit) = Button(this).apply {
         text=s; textSize=12f; isAllCaps=false; typeface=Typeface.DEFAULT_BOLD
-        setTextColor(if(color==accent || color==good || color==Color.rgb(255,184,108)) bg else white)
+        val warning = color == Color.rgb(255,184,108)
+        val textColor = when {
+            warning -> Color.rgb(48,32,12)
+            color == accent -> if (lightTheme) Color.WHITE else bg
+            color == good -> if (lightTheme) Color.WHITE else bg
+            else -> white
+        }
+        setTextColor(textColor)
         background=GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            if (color==accent) intArrayOf(0xFFB18AFF.toInt(),0xFF8051E8.toInt())
-            else if (color==good) intArrayOf(0xFF80F1E5.toInt(),0xFF36BDAF.toInt())
-            else intArrayOf(0xFF392957.toInt(),0xFF211B38.toInt())
+            when {
+                color == accent && lightTheme -> intArrayOf(0xFF8058CE.toInt(),0xFF5D3CB5.toInt())
+                color == accent -> intArrayOf(0xFFB18AFF.toInt(),0xFF8051E8.toInt())
+                color == good && lightTheme -> intArrayOf(0xFF168F85.toInt(),0xFF08766E.toInt())
+                color == good -> intArrayOf(0xFF80F1E5.toInt(),0xFF36BDAF.toInt())
+                warning -> intArrayOf(0xFFFFD49B.toInt(),0xFFFFB86C.toInt())
+                lightTheme -> intArrayOf(0xFFE8EDF7.toInt(),0xFFD8E0F0.toInt())
+                else -> intArrayOf(0xFF392957.toInt(),0xFF211B38.toInt())
+            }
         ).apply {
             cornerRadius=dp(14).toFloat()
-            setStroke(dp(1),if(color==panel) 0x665F6688 else 0x557FFFFF)
+            setStroke(dp(1),if(lightTheme) 0x554F5A78 else 0x557FFFFF)
         }
         minHeight=dp(46); stateListAnimator=null; elevation=dp(2).toFloat()
         layoutParams=LinearLayout.LayoutParams(-1,dp(48)).apply { bottomMargin=dp(8) }
