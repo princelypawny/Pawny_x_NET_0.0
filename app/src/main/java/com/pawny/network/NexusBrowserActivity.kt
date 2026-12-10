@@ -23,11 +23,13 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebChromeClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.ProgressBar
 import android.widget.TextView
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -44,6 +46,7 @@ class NexusBrowserActivity : Activity() {
     private lateinit var webHost: FrameLayout
     private lateinit var menuButton: Button
     private lateinit var tabButton: Button
+    private lateinit var pageProgress: ProgressBar
     private val tabs = mutableListOf<WebView>()
     private var imagesEnabled = true
     private var adBlockingEnabled = true
@@ -174,6 +177,13 @@ class NexusBrowserActivity : Activity() {
             setPadding(dp(5), dp(4), dp(5), dp(7))
         }
         root.addView(note)
+        pageProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(if (isLight) 0xFF6A45B8.toInt() else 0xFF65E8E0.toInt())
+            visibility = View.GONE
+        }
+        root.addView(pageProgress, LinearLayout.LayoutParams(-1, dp(3)))
         webHost = FrameLayout(this).apply { setBackgroundColor(panel) }
         root.addView(webHost, LinearLayout.LayoutParams(-1, 0, 1f))
         val bottom = LinearLayout(this).apply {
@@ -249,6 +259,14 @@ class NexusBrowserActivity : Activity() {
             settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
             settings.builtInZoomControls = true
             settings.displayZoomControls = false
+            webChromeClient = object : WebChromeClient() {
+                override fun onProgressChanged(view: WebView, newProgress: Int) {
+                    if (::web.isInitialized && view === web) {
+                        pageProgress.progress = newProgress
+                        pageProgress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
+                    }
+                }
+            }
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                     val uri = request.url
