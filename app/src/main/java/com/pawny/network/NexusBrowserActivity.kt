@@ -1,13 +1,17 @@
 package com.pawny.network
 
 import android.app.Activity
+import android.app.DownloadManager
 import android.os.Bundle
+import android.os.Environment
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.view.Gravity
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.CookieManager
+import android.webkit.URLUtil
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -35,6 +39,7 @@ class NexusBrowserActivity : Activity() {
     companion object {
         private const val MAX_CACHE_FILES = 50
         private const val MAX_CACHE_BYTES = 50L * 1024L * 1024L
+        private const val DOWNLOAD_PREFS = "nexus_downloads"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,8 +86,11 @@ class NexusBrowserActivity : Activity() {
         utilityActions.addView(imagesButton, LinearLayout.LayoutParams(0, dp(40), 1f))
         utilityActions.addView(action("CACHE INFO") { showCacheStats() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
         utilityActions.addView(action("RECOVER") { recoverCache() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
+        val downloadActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        downloadActions.addView(action("DOWNLOADS • RETRY FAILED") { showDownloads() }, LinearLayout.LayoutParams(-1, dp(40)))
         actions.addView(primaryActions)
         actions.addView(utilityActions)
+        actions.addView(downloadActions)
         root.addView(actions)
         note = TextView(this).apply {
             text = "Repeat-visit cache is managed by Android WebView. Offline copies are saved only when you tap SAVE OFFLINE."
@@ -118,6 +126,9 @@ class NexusBrowserActivity : Activity() {
                     address.setText(url)
                 }
             }
+        }
+        web.setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
+            enqueueDownload(url, userAgent, contentDisposition, mimeType)
         }
         root.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
@@ -222,6 +233,131 @@ class NexusBrowserActivity : Activity() {
     }
 
 
+
+
+    private fun enqueueDownload(
+        url: String,
+        userAgent: String?,
+        contentDisposition: String?,
+        mimeType: String?
+    ) {
+        val uri = runCatching { android.net.Uri.parse(url) }.getOrNull()
+        if (uri?.scheme != "https" || uri.host.isNullOrBlank()) {
+            note.text = "For safety, Nexus downloads only HTTPS links."
+            return
+        }
+        runCatching {
+            val filename = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                .replace(Regex("[^A-Za-z0-9._ -]"), "_")
+                .take(120)
+                .ifBlank { "pawny_download" }
+            val request = DownloadManager.Request(uri)
+                .setTitle(filename)
+                .setDescription("PAWNY X NETWORK • Nexus download")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(false)
+                .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, filename)
+            if (!userAgent.isNullOrBlank()) request.addRequestHeader("User-Agent", userAgent)
+            val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
+            if (!cookie.isNullOrBlank()) request.addRequestHeader("Cookie", cookie)
+            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val id = manager.enqueue(request)
+            getSharedPreferences(DOWNLOAD_PREFS, MODE_PRIVATE).edit()
+                .putString("url_$id", url)
+                .putString("name_$id", filename)
+                .putString("agent_$id", userAgent.orEmpty())
+                .apply()
+            note.text = "Download queued: $filename. Android Download Manager handles background progress and network recovery. Open DOWNLOADS to inspect or retry failures."
+        }.onFailure {
+            note.text = "Could not start download: ${it.message ?: it.javaClass.simpleName}"
+        }
+    }
+
+    private data class DownloadRow(
+        val id: Long,
+        val url: String,
+        val name: String,
+        val userAgent: String,
+        val status: Int,
+        val summary: String
+    )
+
+    private fun showDownloads() {
+        val prefs = getSharedPreferences(DOWNLOAD_PREFS, MODE_PRIVATE)
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val ids = prefs.all.keys
+            .filter { it.startsWith("url_") }
+            .mapNotNull { it.removePrefix("url_").toLongOrNull() }
+            .sortedDescending()
+        if (ids.isEmpty()) {
+            note.text = "No Nexus downloads have been started."
+            return
+        }
+        val rows = ids.mapNotNull { id ->
+            val url = prefs.getString("url_$id", null) ?: return@mapNotNull null
+            val name = prefs.getString("name_$id", "Download") ?: "Download"
+            val agent = prefs.getString("agent_$id", "") ?: ""
+            var status = -1
+            var summary = "Status unavailable"
+            runCatching {
+                manager.query(DownloadManager.Query().setFilterById(id)).use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                        val downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                        val total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                        summary = when (status) {
+                            DownloadManager.STATUS_PENDING -> "Queued"
+                            DownloadManager.STATUS_RUNNING -> if (total > 0L) "Downloading • ${(downloaded * 100 / total).coerceIn(0L,100L)}%" else "Downloading"
+                            DownloadManager.STATUS_PAUSED -> "Paused • waiting for network"
+                            DownloadManager.STATUS_SUCCESSFUL -> "Complete • ${formatBytes(downloaded)}"
+                            DownloadManager.STATUS_FAILED -> {
+                                val reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                                "Failed • code $reason • tap to retry"
+                            }
+                            else -> "Status unavailable"
+                        }
+                    }
+                }
+            }
+            DownloadRow(id, url, name, agent, status, summary)
+        }
+        if (rows.isEmpty()) {
+            note.text = "No tracked Nexus downloads remain in Android Download Manager."
+            return
+        }
+        val labels = rows.map { "${it.name}\n${it.summary}" }.toTypedArray()
+        android.app.AlertDialog.Builder(this)
+            .setTitle("NEXUS DOWNLOADS")
+            .setItems(labels) { _, index ->
+                val row = rows[index]
+                if (row.status == DownloadManager.STATUS_FAILED) {
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle("Retry ${row.name}?")
+                        .setMessage("Android reported a failed download. Nexus will enqueue the original HTTPS link again.")
+                        .setPositiveButton("Retry") { _, _ ->
+                            enqueueDownload(row.url, row.userAgent, null, null)
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                } else if (row.status == DownloadManager.STATUS_SUCCESSFUL) {
+                    val uri = manager.getUriForDownloadedFile(row.id)
+                    note.text = if (uri != null) "Download complete: ${row.name}. File is in PAWNY's app-specific Downloads folder." else "Download complete: ${row.name}."
+                } else {
+                    note.text = "${row.name}: ${row.summary}"
+                }
+            }
+            .setNeutralButton("Clear history") { _, _ ->
+                rows.filter { it.status == DownloadManager.STATUS_SUCCESSFUL || it.status == DownloadManager.STATUS_FAILED }
+                    .forEach { row ->
+                        if (row.status == DownloadManager.STATUS_FAILED) runCatching { manager.remove(row.id) }
+                        prefs.edit().remove("url_${row.id}").remove("name_${row.id}").remove("agent_${row.id}").apply()
+                    }
+                note.text = "Completed and failed download history cleared. Active downloads were left untouched."
+            }
+            .setNegativeButton("Close", null)
+            .show()
+    }
 
     /** Autopilot adapts PAWNY's own WebView cache policy; it does not alter carrier or other apps. */
     private fun applyAutopilotCachePolicy() {
