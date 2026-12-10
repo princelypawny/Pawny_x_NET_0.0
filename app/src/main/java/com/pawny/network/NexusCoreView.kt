@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RectF
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 import kotlin.math.cos
@@ -21,6 +20,8 @@ class NexusCoreView(context: Context) : View(context) {
     private val pale = 0xFFF5F6FF.toInt()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var phase = 0f
+    init { contentDescription = "Animated PAWNY cyber-pawn Nexus core" }
+
     private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
         duration = 2600L
         repeatCount = ValueAnimator.INFINITE
