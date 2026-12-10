@@ -176,15 +176,6 @@ class NexusBrowserActivity : Activity() {
                     address.setText(url)
                     note.text = if (adBlockingEnabled) "PAWNY Shield active • ${blockedRequests.get()} ad/tracker requests filtered this session. Some sites may need TRUST THIS SITE." else "PAWNY Safe Browsing is active • ad/tracker filtering is paused."
                 }
-                override fun onSafeBrowsingHit(
-                    view: WebView,
-                    request: WebResourceRequest,
-                    threatType: Int,
-                    callback: android.webkit.SafeBrowsingResponse
-                ) {
-                    runOnUiThread { note.text = "BLOCKED • Android Safe Browsing identified a potentially harmful page. Navigation was stopped." }
-                    callback.backToSafety(true)
-                }
             }
         }
         web.setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
