@@ -100,10 +100,19 @@ class MainActivity : ComponentActivity() {
 
         // Original animated cyber-pawn artwork gives the dashboard a distinct PAWNY identity.
         val hero = card(root).apply { gravity = Gravity.CENTER_HORIZONTAL }
-        hero.addView(NexusCoreView(this), LinearLayout.LayoutParams(dp(174), dp(174)).apply {
+        val coreView = NexusCoreView(this)
+        val visualsPrefs = getSharedPreferences("pawny_visuals", MODE_PRIVATE)
+        coreView.setMotionEnabled(visualsPrefs.getBoolean("motion_enabled", true))
+        hero.addView(coreView, LinearLayout.LayoutParams(dp(228), dp(228)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             bottomMargin = dp(4)
         })
+        val motionButton = btn(if (visualsPrefs.getBoolean("motion_enabled", true)) "MOTION: ON" else "MOTION: OFF", panel) {
+            val enabled = !visualsPrefs.getBoolean("motion_enabled", true)
+            visualsPrefs.edit().putBoolean("motion_enabled", enabled).apply()
+            coreView.setMotionEnabled(enabled)
+        }
+        hero.addView(motionButton)
         hero.addView(txt("A PAWN CAN BE ANYTHING.",17f,white,true).apply { gravity = Gravity.CENTER })
         hero.addView(txt("THE BOARD IS YOURS. MAKE EVERY MOVE COUNT.",9f,muted,true).apply {
             gravity = Gravity.CENTER
@@ -247,10 +256,39 @@ class MainActivity : ComponentActivity() {
                 }, { "Unable to read counters: " + it.message }))
             }
         })
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.4.1\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.5.0\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
-        setContentView(ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg); addView(root) })
+        val pageScroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(bg)
+            addView(root)
+        }
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(bg)
+        }
+        shell.addView(pageScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val navigation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            setBackgroundColor(panel)
+        }
+        fun navItem(label: String, target: android.view.View) {
+            navigation.addView(btn(label, accent) {
+                pageScroll.smoothScrollTo(0, target.top.coerceAtLeast(0))
+            }, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                leftMargin = dp(3)
+                rightMargin = dp(3)
+            })
+        }
+        navItem("HOME", header)
+        navItem("BOOST", intelligence)
+        navItem("NEXUS", smart)
+        navItem("SECURITY", vpn)
+        shell.addView(navigation, LinearLayout.LayoutParams(-1, -2))
+        setContentView(shell)
         ViewCompat.requestApplyInsets(root)
         gaming.restoreScreenFlag(this)
         refreshDashboard()
