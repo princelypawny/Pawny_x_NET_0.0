@@ -13,6 +13,10 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.CookieManager
 import android.webkit.URLUtil
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import java.io.ByteArrayInputStream
+import java.util.concurrent.atomic.AtomicInteger
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -30,7 +34,10 @@ class NexusBrowserActivity : Activity() {
     private lateinit var address: EditText
     private lateinit var note: TextView
     private lateinit var imagesButton: Button
+    private lateinit var protectionButton: Button
     private var imagesEnabled = true
+    private var adBlockingEnabled = true
+    private val blockedRequests = AtomicInteger(0)
     private val ink = Color.rgb(8, 7, 19)
     private val violet = Color.rgb(157, 112, 255)
     private val offlineVaultDir by lazy { File(filesDir, "nexus_cache").apply { mkdirs() } }
@@ -62,6 +69,7 @@ class NexusBrowserActivity : Activity() {
             elevation = dp(5).toFloat()
         })
         imagesEnabled = getSharedPreferences("nexus_settings", MODE_PRIVATE).getBoolean("images_enabled", true)
+        adBlockingEnabled = getSharedPreferences("nexus_settings", MODE_PRIVATE).getBoolean("ad_blocking_enabled", true)
         address = EditText(this).apply {
             hint = "Search or enter a website"
             setSingleLine(true)
@@ -98,6 +106,16 @@ class NexusBrowserActivity : Activity() {
         utilityActions.addView(imagesButton, LinearLayout.LayoutParams(0, dp(40), 1f))
         utilityActions.addView(action("CACHE INFO") { showCacheStats() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
         utilityActions.addView(action("RECOVER") { recoverCache() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
+        val protectionActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        protectionButton = action(if (adBlockingEnabled) "SHIELD: ON" else "SHIELD: OFF") {
+            adBlockingEnabled = !adBlockingEnabled
+            getSharedPreferences("nexus_settings", MODE_PRIVATE).edit().putBoolean("ad_blocking_enabled", adBlockingEnabled).apply()
+            protectionButton.text = if (adBlockingEnabled) "SHIELD: ON" else "SHIELD: OFF"
+            note.text = if (adBlockingEnabled) "Ad and tracker domain filtering is enabled in Nexus Browse." else "Ad and tracker filtering is paused. Android Safe Browsing remains enabled."
+        }
+        protectionActions.addView(protectionButton, LinearLayout.LayoutParams(0, dp(40), 1f))
+        protectionActions.addView(action("TRUST THIS SITE") { allowCurrentSite() }, LinearLayout.LayoutParams(0, dp(40), 1f).apply { leftMargin = dp(6) })
+        actions.addView(protectionActions)
         val downloadActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         downloadActions.addView(action("DOWNLOADS • RETRY FAILED") { showDownloads() }, LinearLayout.LayoutParams(-1, dp(40)))
         actions.addView(primaryActions)
@@ -112,9 +130,12 @@ class NexusBrowserActivity : Activity() {
         }
         root.addView(note)
         web = WebView(this).apply {
+            // Keep active content disabled by default for a safer, lighter browser.
+            // Safe Browsing is independent of the optional ad/tracker request filter.
             settings.javaScriptEnabled = false
             settings.domStorageEnabled = false
             settings.loadsImagesAutomatically = imagesEnabled
+            settings.safeBrowsingEnabled = true
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.allowFileAccessFromFileURLs = false
@@ -122,6 +143,22 @@ class NexusBrowserActivity : Activity() {
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                    val uri = request.url
+                    if (!adBlockingEnabled || !uri.scheme.equals("https", true)) return null
+                    val host = uri.host?.lowercase(Locale.US)?.trimEnd('.') ?: return null
+                    val allowed = getSharedPreferences("nexus_settings", MODE_PRIVATE)
+                        .getStringSet("trusted_sites", emptySet()).orEmpty()
+                    if (allowed.any { host == it || host.endsWith(".$it") }) return null
+                    if (isBlockedAdOrTrackerHost(host)) {
+                        blockedRequests.incrementAndGet()
+                        return WebResourceResponse(
+                            "text/plain", "utf-8", 204, "Blocked by PAWNY Shield",
+                            emptyMap(), ByteArrayInputStream(ByteArray(0))
+                        )
+                    }
+                    return null
+                }
                 override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
                     val uri = request.url
                     val scheme = uri.scheme?.lowercase(Locale.US)
@@ -136,6 +173,16 @@ class NexusBrowserActivity : Activity() {
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                     super.onPageStarted(view, url, favicon)
                     address.setText(url)
+                    note.text = if (adBlockingEnabled) "PAWNY Shield active • ${blockedRequests.get()} ad/tracker requests filtered this session. Some sites may need TRUST THIS SITE." else "PAWNY Safe Browsing is active • ad/tracker filtering is paused."
+                }
+                override fun onSafeBrowsingHit(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    threatType: Int,
+                    callback: android.webkit.SafeBrowsingResponse
+                ) {
+                    runOnUiThread { note.text = "BLOCKED • Android Safe Browsing identified a potentially harmful page. Navigation was stopped." }
+                    callback.backToSafety(true)
                 }
             }
         }
@@ -182,6 +229,30 @@ class NexusBrowserActivity : Activity() {
         }
         stateListAnimator = null
         setOnClickListener { click() }
+    }
+
+    private fun isBlockedAdOrTrackerHost(host: String): Boolean {
+        val blocked = setOf(
+            "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+            "adservice.google.com", "googletagmanager.com", "googletagservices.com",
+            "adnxs.com", "adsrvr.org", "scorecardresearch.com", "quantserve.com",
+            "amazon-adsystem.com", "taboola.com", "outbrain.com", "criteo.com",
+            "moatads.com", "adsafeprotected.com", " branch.io"
+        )
+        return blocked.any { domain -> domain.isNotBlank() && (host == domain || host.endsWith(".$domain")) }
+    }
+
+    private fun allowCurrentSite() {
+        val host = runCatching { android.net.Uri.parse(web.url).host?.lowercase(Locale.US) }.getOrNull()
+        if (host.isNullOrBlank()) {
+            note.text = "Open a website first before trusting it."
+            return
+        }
+        val prefs = getSharedPreferences("nexus_settings", MODE_PRIVATE)
+        val trusted = prefs.getStringSet("trusted_sites", emptySet()).orEmpty().toMutableSet()
+        trusted.add(host)
+        prefs.edit().putStringSet("trusted_sites", trusted).apply()
+        note.text = "PAWNY Shield will skip ad/tracker filtering for $host. Android Safe Browsing remains enabled."
     }
 
     private fun loadAddress() {
