@@ -19,7 +19,9 @@ This document separates implemented source behaviour from limits and real-device
 - VPN Super launch helper where Android package visibility permits, and Android active VPN transport detection.
 - Compact Home / Boost / Nexus / Security navigation, larger animated crowned-pawn home artwork with persistent motion pause, and crowned-pawn adaptive launcher icon.
 
-- Shared social URLs are accepted by Nexus. Only normal public HTTPS download responses are downloaded; no DRM, login, private stream, blob URL or platform restriction bypass.\n\n## Explicit limits — do not advertise as working
+- Shared social URLs are accepted by Nexus. Only normal public HTTPS download responses are downloaded; no DRM, login, private stream, blob URL or platform restriction bypass.
+
+## Explicit limits — do not advertise as working
 - No signal/radio boost, carrier route control, bandwidth reservation, cross-app traffic shaping, arbitrary background-app killing, or forced Wi-Fi/mobile handover.
 - TCP failed samples are not ICMP ping or packet loss.
 - UDP DNS response failures are not pure IP packet loss; resolver filtering and port blocking affect results.
@@ -27,7 +29,8 @@ This document separates implemented source behaviour from limits and real-device
 - No private VPN Super Mbps scraping, app-private reconnect controls, or VPN takeover. Android VPN transport state does not identify the owning app or prove a peer handshake.
 - No SSH/TLS packet tunnel, tun2socks, UI-managed per-app VPN routing, or global cross-app compression/cache.
 - No automatic quality adjustment inside third-party streaming or game apps.
-- Host-based WebView ad/tracker filtering is best effort only; WebView request interception does not observe every request or redirect and cannot provide system-wide blocking. Safe Browsing depends on the installed WebView provider.\n- MHTML offline archives cannot guarantee full offline behaviour for dynamic or authenticated sites. Download Manager retries are subject to Android/network policy; authenticated downloads may fail if a site requires transient headers or session state.
+- Host-based WebView ad/tracker filtering is best effort only; WebView request interception does not observe every request or redirect and cannot provide system-wide blocking. Safe Browsing depends on the installed WebView provider.
+- MHTML offline archives cannot guarantee full offline behaviour for dynamic or authenticated sites. Download Manager retries are subject to Android/network policy; authenticated downloads may fail if a site requires transient headers or session state.
 - No packet-level DNS/IPv4/IPv6 leak verification.
 
 ## Known release risks
