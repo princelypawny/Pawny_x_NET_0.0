@@ -39,6 +39,7 @@ object NetworkIntelligence {
             NetworkIntent.STREAM -> listOf(
                 "Prefer a stable Wi-Fi link when available.",
                 "If buffering continues, lower playback quality in the streaming app.",
+                "In PAWNY Smart Browse, turn page images off to reduce browser data use.",
                 "Pause large background downloads manually; PAWNY cannot shape other apps' traffic."
             )
             NetworkIntent.BROWSE -> listOf(
@@ -49,6 +50,7 @@ object NetworkIntelligence {
             NetworkIntent.DATA_SAVER -> listOf(
                 "Keep large downloads and app updates on Wi-Fi.",
                 "Use Android Data Saver and app-level background-data controls.",
+                "In Smart Browse, turn page images off when you want to reduce browser data use.",
                 "Metered connection detected: avoid running repeated speed tests."
             )
             NetworkIntent.AUTO -> if (weak) listOf(
