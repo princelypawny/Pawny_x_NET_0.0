@@ -18,6 +18,6 @@ class NexusShieldPolicyTest {
     @Test fun disabledShieldAndTrustedSiteAreAllowed() {
         assertFalse(NexusShieldPolicy.shouldBlock("ads.doubleclick.net", false, emptySet()))
         assertFalse(NexusShieldPolicy.shouldBlock("ads.doubleclick.net", true, setOf("doubleclick.net")))
-        assertFalse(NexusShieldPolicy.shouldBlock("ads.doubleclick.net", true, setOf("net")))
+        assertTrue(NexusShieldPolicy.shouldBlock("ads.doubleclick.net", true, setOf("net")))
     }
 }
