@@ -19,6 +19,7 @@
     </queries>
 
     <application
+        android:extractNativeLibs="true"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
@@ -39,7 +40,8 @@
                 <data android:scheme="https" />
             </intent-filter>
         </activity>
-        <activity android:name=".CrossAppBoostActivity" android:exported="false" />\n        <activity android:name=".NexusBrowserActivity" android:exported="true">
+        <activity android:name=".CrossAppBoostActivity" android:exported="false" />
+        <activity android:name=".NexusBrowserActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
