@@ -7,6 +7,8 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.os.Environment
 import android.provider.MediaStore
 import android.view.Gravity
@@ -49,6 +51,7 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
     private lateinit var analyse: Button
     private lateinit var download: Button
     private lateinit var cancel: Button
+    private lateinit var updateEngine: Button
     private var activeWorkId: UUID? = null
     private var analysedUrl: String? = null
     private var engineReady = false
@@ -101,6 +104,14 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
             }
         }
         card.addView(link, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(10) })
+        link.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val current = UniversalMediaPolicy.normalizePublicUrl(s?.toString().orEmpty())
+                if (current != analysedUrl) { analysedUrl = null; download.isEnabled = false }
+            }
+        })
         val qualityLabels = listOf("Best available", "1080p maximum", "720p maximum", "480p maximum", "Audio only · MP3")
         quality = Spinner(this).apply {
             adapter = ArrayAdapter(this@UniversalMediaDownloaderActivity, android.R.layout.simple_spinner_dropdown_item, qualityLabels)
@@ -112,6 +123,8 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
         actions.addView(analyse, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(6) })
         actions.addView(download, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(6) })
         card.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        updateEngine = button("UPDATE EXTRACTOR", panel) { updateExtractor() }
+        card.addView(updateEngine, LinearLayout.LayoutParams(-1, dp(38)).apply { topMargin = dp(7) })
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = 0
@@ -160,7 +173,8 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
                 YoutubeDL.getInstance().init(applicationContext)
                 FFmpeg.getInstance().init(applicationContext)
                 engineReady = true
-                runOnUiThread { details.text = "Extractor ready. Paste a supported public media link and analyse it." }
+                val version = YoutubeDL.versionName(applicationContext) ?: YoutubeDL.version(applicationContext) ?: "unavailable"
+                runOnUiThread { details.text = "Extractor ready • yt-dlp $version. TikTok browser impersonation may still be unavailable in this Android build." }
             } catch (e: Exception) {
                 runOnUiThread { details.text = "Extractor initialisation failed: ${friendlyError(e)}" }
             }
@@ -189,8 +203,11 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
                 val info = YoutubeDL.getInstance().getInfo(uri.toString())
                 val title = info.title?.takeIf { it.isNotBlank() } ?: uri.host.orEmpty()
                 runOnUiThread {
-                    details.text = "SOURCE: ${uri.host}\nTITLE: $title\n\nThe extractor found accessible media. Choose a quality and start the download. Playlist or gallery links may produce multiple files."
-                    download.isEnabled = true
+                    if (UniversalMediaPolicy.normalizePublicUrl(link.text.toString()) == normalized) {
+                        details.text = "SOURCE: ${uri.host}\nTITLE: $title\n\nThe extractor found accessible media. Choose a quality and start the download."
+                        analysedUrl = normalized
+                        download.isEnabled = true
+                    }
                     analyse.isEnabled = true
                 }
             } catch (e: Exception) {
@@ -204,8 +221,19 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
     }
 
     private fun startDownload() {
-        val url = analysedUrl ?: link.text.toString().trim()
-        if (url.isBlank()) return
+        val url = analysedUrl ?: return
+        if (UniversalMediaPolicy.normalizePublicUrl(link.text.toString()) != url) {
+            analysedUrl = null; download.isEnabled = false
+            details.text = "The link changed after analysis. Analyse the current link before downloading."
+            return
+        }
+        if (activeWorkId != null) {
+            val current = WorkManager.getInstance(applicationContext).getWorkInfoById(activeWorkId!!).get()
+            if (current != null && (current.state == WorkInfo.State.ENQUEUED || current.state == WorkInfo.State.RUNNING || current.state == WorkInfo.State.BLOCKED)) {
+                details.text = "This PAWNY download is already queued or running."
+                return
+            }
+        }
         val request = OneTimeWorkRequestBuilder<UniversalMediaDownloadWorker>()
             .setInputData(workDataOf(
                 UniversalMediaDownloadWorker.KEY_URL to url,
@@ -248,6 +276,39 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
                     setBusy(false)
                 }
                 WorkInfo.State.BLOCKED -> details.text = "Download queued behind another PAWNY media job."
+            }
+        }
+    }
+
+    private fun updateExtractor() {
+        if (!engineReady) { details.text = "The extractor is still initializing. Try again shortly."; return }
+        updateEngine.isEnabled = false
+        analyse.isEnabled = false
+        download.isEnabled = false
+        details.text = "Checking the official stable yt-dlp release…"
+        worker.execute {
+            try {
+                val before = YoutubeDL.versionName(applicationContext) ?: YoutubeDL.version(applicationContext) ?: "unknown"
+                val status = YoutubeDL.getInstance().updateYoutubeDL(applicationContext, YoutubeDL.UpdateChannel.STABLE)
+                val after = YoutubeDL.versionName(applicationContext) ?: YoutubeDL.version(applicationContext) ?: "unknown"
+                runOnUiThread {
+                    details.text = if (status == YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE)
+                        "Extractor is already current • yt-dlp $after.\\n\\nThis update does not add curl-cffi/browser impersonation support, so some TikTok links may still fail."
+                    else
+                        "Extractor updated • $before → $after.\\n\\nAnalyse the link again. Browser impersonation support is a separate Android dependency."
+                    updateEngine.isEnabled = true
+                    analyse.isEnabled = true
+                    analysedUrl = null
+                    download.isEnabled = false
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    details.text = "EXTRACTOR UPDATE FAILED\\n${friendlyError(e)}\\n\\nYour existing extractor remains installed."
+                    updateEngine.isEnabled = true
+                    analyse.isEnabled = true
+                    analysedUrl = null
+                    download.isEnabled = false
+                }
             }
         }
     }
