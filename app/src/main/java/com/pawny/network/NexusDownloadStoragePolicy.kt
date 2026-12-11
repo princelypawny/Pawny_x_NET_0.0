@@ -15,9 +15,6 @@ object NexusDownloadStoragePolicy {
             ?.let { Regex("""filename\*?\s*=\s*(?:UTF-8''|"?)([^";]+)""", RegexOption.IGNORE_CASE).find(it)?.groupValues?.getOrNull(1) }
             ?.let { runCatching { java.net.URLDecoder.decode(it.trim().trim('"'), "UTF-8") }.getOrDefault(it.trim().trim('"')) }
         val urlName = runCatching { URI(url).path.substringAfterLast('/') }.getOrNull()
-        val candidate = sequenceOf(dispositionName, urlName)
-            .filterNotNull().map { it.substringBefore('?').substringBefore('#').trim() }
-            .firstOrNull { it.isNotBlank() && it != "." && it != ".." }
         val mime = mimeType?.substringBefore(';')?.trim()?.lowercase(Locale.US).orEmpty()
         val mimeExtension = when (mime) {
             "video/mp4" -> "mp4"
@@ -40,6 +37,14 @@ object NexusDownloadStoragePolicy {
             mime.startsWith("image/") -> "image"
             else -> "download"
         }
+        // A Content-Disposition filename is authoritative even without an extension.
+        // An opaque URL path such as /media or /file is not a useful filename: use
+        // a media-specific fallback instead of producing misleading media.mp4 names.
+        val candidate = sequenceOf(dispositionName, urlName?.takeIf {
+            it.substringAfterLast('.', "").isNotBlank()
+        }).filterNotNull()
+            .map { it.substringBefore('?').substringBefore('#').trim() }
+            .firstOrNull { it.isNotBlank() && it != "." && it != ".." }
         val raw = candidate ?: mimeFallbackName
         val clean = raw.map { ch ->
             if (ch == '/' || ch == '\\' || ch == ':' || ch == '*' || ch == '?' || ch == '"' || ch == '<' || ch == '>' || ch == '|' || ch.code < 32 || ch.code == 127) '_' else ch
