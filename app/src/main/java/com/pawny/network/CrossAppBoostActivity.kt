@@ -42,7 +42,7 @@ class CrossAppBoostActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18),dp(16),dp(18),dp(18))
-            setBackgroundColor(bg)
+            setBackgroundColor(Color.TRANSPARENT)
         }
         root.addView(text("PAWNY  /  CROSS-APP BOOST",21f,ink,true))
         root.addView(text("APP-AWARE NETWORK MONITOR",10f,muted,true).apply { setPadding(0,dp(4),0,dp(12)) })
@@ -67,10 +67,14 @@ class CrossAppBoostActivity : Activity() {
         card.addView(button("APP NETWORK PERMISSIONS") { openAppSettings() })
         root.addView(card)
         root.addView(text(
-            "WHAT PAWNY CAN ACTUALLY DO\n• Read Android per-UID traffic counters where the device exposes them.\n• Compare an app's received/sent bytes since device boot and during a short sample.\n• Open the app's own Android battery, background-data and permission controls.\n• Keep Gaming DND and screen-awake controls in Gaming Mode.\n\nAndroid does not let ordinary apps arbitrarily prioritize, throttle, amplify, reroute or reserve bandwidth for another app. No fake speed boost is applied. A third-party VPN may own Android's single VPN slot.",
+            "WHAT PAWNY CAN ACTUALLY DO\n• Read Android per-UID traffic counters where the device exposes them.\n• Compare an app's received/sent bytes since device boot and during a short sample.\n• Open the app's own Android battery, background-data and permission controls.\n• Keep Gaming DND and screen-awake controls in Gaming Mode.\n\nAndroid does not expose arbitrary bandwidth priority or signal amplification to ordinary apps. A third-party VPN may own Android's single VPN slot.",
             11f,muted,false
         ).apply { setPadding(dp(4),dp(14),dp(4),dp(8)) })
-        setContentView(ScrollView(this).apply { addView(root) })
+        val scene = android.widget.FrameLayout(this).apply {
+            addView(PawnyBackdropView(this@CrossAppBoostActivity), android.widget.FrameLayout.LayoutParams(-1,-1))
+            addView(ScrollView(this@CrossAppBoostActivity).apply { setBackgroundColor(Color.TRANSPARENT); addView(root) }, android.widget.FrameLayout.LayoutParams(-1,-1))
+        }
+        setContentView(scene)
         refresh()
     }
 
@@ -148,8 +152,8 @@ class CrossAppBoostActivity : Activity() {
 
     private fun surface() = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        if (light) intArrayOf(0xEFFFFFFF.toInt(),0xEDEFE8F8.toInt())
-        else intArrayOf(0xE92D1D43.toInt(),0xE9120D1D.toInt())
+        if (light) intArrayOf(0xC8FFFFFF.toInt(),0xA8EDE8F8.toInt())
+        else intArrayOf(0xA92D1D43.toInt(),0x85120D1D.toInt())
     ).apply { cornerRadius=dp(22).toFloat(); setStroke(dp(1),if(light)0x554E3B70 else 0x667E5BB5) }
 
     private fun text(value:String,size:Float,color:Int,bold:Boolean)=TextView(this).apply {
@@ -159,7 +163,7 @@ class CrossAppBoostActivity : Activity() {
         text=label;textSize=11f;isAllCaps=false;setTextColor(ink)
         background=android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            if(light)intArrayOf(0xFFEDE7F7.toInt(),0xFFDED4F0.toInt()) else intArrayOf(0xFF4A326A.toInt(),0xFF251936.toInt())
+            if(light)intArrayOf(0xC8EDE7F7.toInt(),0xA8DED4F0.toInt()) else intArrayOf(0xB94A326A.toInt(),0x99251936.toInt())
         ).apply{cornerRadius=dp(13).toFloat();setStroke(dp(1),0x557E5BB5)}
         stateListAnimator=null;setOnClickListener{click()}
     }
