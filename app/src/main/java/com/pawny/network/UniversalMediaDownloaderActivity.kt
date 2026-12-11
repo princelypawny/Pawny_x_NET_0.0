@@ -1,6 +1,6 @@
 package com.pawny.network
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Intent
@@ -40,7 +40,7 @@ import java.util.UUID
  * Multi-site public-media downloader powered by yt-dlp.
  * It does not bypass DRM, private/login walls, paid access, or site restrictions.
  */
-class UniversalMediaDownloaderActivity : Activity() {
+class UniversalMediaDownloaderActivity : ComponentActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var link: EditText
     private lateinit var details: TextView
