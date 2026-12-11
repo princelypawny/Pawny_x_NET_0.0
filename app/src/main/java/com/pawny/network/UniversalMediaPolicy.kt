@@ -27,6 +27,26 @@ object UniversalMediaPolicy {
         "mp3", "m4a", "aac", "opus", "ogg", "oga", "wav", "flac", "aiff", "wma"
     )
 
+    /**
+     * Normalizes browser-discovered media labels. Artwork and unknown resource types
+     * are deliberately rejected so poster images never appear as downloadable video.
+     */
+    fun pageMediaKind(rawKind: String?, mimeType: String? = null, url: String? = null): String? {
+        val kind = rawKind.orEmpty().trim().uppercase(Locale.US)
+        val mime = mimeType.orEmpty().substringBefore(';').trim().lowercase(Locale.US)
+        val path = runCatching { URI(url.orEmpty()).path.orEmpty() }.getOrDefault("")
+        val extension = path.substringAfterLast('.', "").lowercase(Locale.US)
+        return when {
+            kind in setOf("IMAGE", "POSTER", "THUMBNAIL") || mime.startsWith("image/") -> null
+            kind.startsWith("VIDEO") || mime.startsWith("video/") ||
+                extension in setOf("mp4", "m4v", "mov", "webm", "mkv", "avi", "flv", "mpeg", "mpg", "3gp", "ts") -> "VIDEO"
+            kind.startsWith("AUDIO") || mime.startsWith("audio/") ||
+                extension in setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "oga", "wma", "aiff") -> "AUDIO"
+            kind == "FILE" || extension in setOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "zip", "rar", "7z", "apk", "txt", "csv", "epub", "iso") -> "FILE"
+            else -> null
+        }
+    }
+
     /** Quality indexes match the downloader spinner: best, 1080p, 720p, 480p, audio. */
     fun qualityOptions(index: Int): List<Pair<String, String?>> = when (index) {
         1 -> listOf("-f" to "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best", "--merge-output-format" to "mp4")
