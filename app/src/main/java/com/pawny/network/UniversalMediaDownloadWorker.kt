@@ -30,8 +30,8 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
     override suspend fun doWork(): Result {
         val url = inputData.getString(KEY_URL) ?: return Result.failure(workDataOf("error" to "Missing URL"))
         val quality = inputData.getInt(KEY_QUALITY, 0)
-        val parsed = runCatching { Uri.parse(url) }.getOrNull()
-        if (parsed?.scheme !in listOf("http", "https") || parsed?.host.isNullOrBlank()) {
+        val parsed = Uri.parse(url)
+        if (parsed.scheme !in listOf("http", "https") || parsed.host.isNullOrBlank()) {
             return Result.failure(workDataOf("error" to "Only public HTTP/HTTPS URLs are accepted."))
         }
         val outputDir = File(applicationContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: applicationContext.filesDir, "pawny_engine")
