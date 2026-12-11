@@ -1,4 +1,4 @@
-# PAWNY X NETWORK — ENGINE 2.7.0
+# PAWNY X NETWORK — ENGINE 2.8.0
 
 Android network-intelligence app for Android 8.0+ (API 26+). The product is a network diagnostics and supported local adaptation app; VPN is an optional protection layer.
 
@@ -16,7 +16,7 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 
 ## Update compatibility
 - Stable application ID: `com.pawny.network`.
-- Current version: `2.7.0`, version code `212` (higher than 2.4.0 / 207).
+- Current version: `2.8.0`, version code `213` (higher than 2.4.0 / 207).
 - The release workflow uses the existing user-owned `PAWNY_RELEASE_*` GitHub secrets and does not generate a new signing key.
 - To update an installed release, install the new `app-release.apk` over the existing app. Do not uninstall first: a normal signed update retains app-private settings and encrypted VPN profiles.
 - Android rejects an update if the signing certificate differs, or if the new version code is lower. If installation reports an update/signature conflict, stop and inspect the installed app's signing certificate; do not clear app data as a workaround.
@@ -56,9 +56,16 @@ The workflow decodes the keystore only into the temporary GitHub Actions runner.
 See `docs/CAPABILITY_STATUS.md`, `docs/SECURITY.md` and `docs/RELEASE_CHECKLIST.md`.
 
 
-## 2.7.0 — Network Booster & Optimizer
+## 2.8.0 — Network Booster & Optimizer
 - Adds a user-invoked, measured network optimization profile for Nexus Browser.
 - Applies cache-first loading on metered, unvalidated, weak or estimated low-bandwidth links.
 - Automatically adjusts Nexus page-image loading only after the user enables the optimizer.
 - Adds an Android permission center with runtime notification and optional SIM-details requests, DND special-access settings, battery settings and the app-permissions shortcut.
 - No fake radio boost, carrier bypass, cross-app traffic shaping or hidden permission escalation.
+
+
+## 2.8.0 additions
+- Local network history stores up to 48 snapshots, no more than one per minute while the dashboard is active.
+- Stream Mode now has a dedicated short diagnostic using TCP reachability, UDP DNS response timing and observed device traffic. It does not inspect third-party player buffers.
+- Nexus download queue prevents duplicate active URLs and supports cancelling pending, running or paused Download Manager entries.
+- System appearance now applies the correct light/dark backdrop state. The Data Saver Settings shortcut uses a guarded action string with an OEM fallback.
