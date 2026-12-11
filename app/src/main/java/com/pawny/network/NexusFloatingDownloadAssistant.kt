@@ -125,7 +125,10 @@ class NexusFloatingDownloadAssistant(
                     if (!url.startsWith("https://", true) && !url.startsWith("http://", true)) return@mapNotNull null
                     val uri = android.net.Uri.parse(url)
                     if (uri.host.isNullOrBlank()) return@mapNotNull null
-                    Item(url, obj.optString("label").ifBlank { uri.lastPathSegment ?: uri.host.orEmpty() }, obj.optString("kind", "FILE"), obj.optString("preview").takeIf { it.startsWith("https://", true) })
+                    val kind = obj.optString("kind", "FILE").uppercase(Locale.ROOT)
+                    if (kind == "IMAGE" || kind == "POSTER" || kind == "THUMBNAIL") return@mapNotNull null
+                    if (kind !in setOf("VIDEO", "AUDIO", "FILE")) return@mapNotNull null
+                    Item(url, obj.optString("label").ifBlank { uri.lastPathSegment ?: "Untitled media" }, kind, obj.optString("preview").takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) })
                 }.distinctBy { it.url }.take(100)
             }.getOrDefault(emptyList())
             items = found
@@ -141,6 +144,10 @@ class NexusFloatingDownloadAssistant(
         }
         val scroll = ScrollView(activity)
         val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(6), dp(12), dp(6)) }
+        list.addView(TextView(activity).apply {
+            text = "${items.size} downloadable media item(s). Artwork is preview-only; protected or segmented streams are excluded."
+            textSize = 11f; setTextColor(0xFFB9B1D0.toInt()); setPadding(dp(4), dp(5), dp(4), dp(10))
+        })
         items.take(40).forEach { item ->
             val row = LinearLayout(activity).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -173,8 +180,8 @@ class NexusFloatingDownloadAssistant(
             if (!thumbnailUrl.isNullOrBlank()) loadThumbnail(thumbnailUrl, thumb)
         }
         scroll.addView(list)
-        AlertDialog.Builder(activity).setTitle("NEXUS • PAGE MEDIA (${items.size})").setView(scroll)
-            .setNeutralButton("Download all") { _, _ -> items.forEach { onDownload(it.url) } }
+        AlertDialog.Builder(activity).setTitle("NEXUS • DOWNLOADABLE MEDIA (${items.size})").setView(scroll)
+            .setNeutralButton("Download all (${items.size})") { _, _ -> items.forEach { onDownload(it.url) } }
             .setNegativeButton("Close", null).show()
     }
 
@@ -247,14 +254,9 @@ class NexusFloatingDownloadAssistant(
                 const label = textOf(el) || textOf(el.closest('[aria-label], [title]')) || pageName + ' • ' + (el.tagName === 'VIDEO' ? 'Video ' : 'Audio ') + (i + 1);
                 const poster = el.poster || null;
                 add(el.currentSrc || el.src, label, el.tagName, poster);
-                if (poster) add(poster, label + ' • preview image', 'IMAGE', poster);
                 el.querySelectorAll('source[src]').forEach((source, j) => add(source.src, label + ' • source ' + (j + 1), source.type || 'MEDIA', poster));
               });
-              document.querySelectorAll('img[src], img[srcset], picture source[srcset]').forEach((el, i) => {
-                const label = el.alt || textOf(el.closest('a, button, figure')) || pageName + ' • image ' + (i + 1);
-                add(el.currentSrc || el.src || (el.srcset || '').split(',')[0]?.trim().split(' ')[0], label, 'IMAGE', el.currentSrc || el.src || null);
-              });
-              document.querySelectorAll('meta[property^="og:video"], meta[property^="og:audio"], meta[property="og:image"], meta[name="twitter:image"], meta[name="twitter:player:stream"]').forEach(m => {
+              document.querySelectorAll('meta[property^="og:video"], meta[property^="og:audio"], meta[name="twitter:player:stream"]').forEach(m => {
                 const key = (m.getAttribute('property') || m.name || '').toLowerCase();
                 const kind = key.includes('video') || key.includes('player:stream') ? 'VIDEO' : key.includes('audio') ? 'AUDIO' : 'IMAGE';
                 const poster = document.querySelector('meta[property="og:image"]')?.content || document.querySelector('meta[name="twitter:image"]')?.content || null;
