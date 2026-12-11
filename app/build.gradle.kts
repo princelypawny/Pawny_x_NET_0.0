@@ -22,8 +22,8 @@ android {
         applicationId = "com.pawny.network"
         minSdk = 26
         targetSdk = 35
-        versionCode = 217
-        versionName = "3.0.0"
+        versionCode = 218
+        versionName = "3.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
