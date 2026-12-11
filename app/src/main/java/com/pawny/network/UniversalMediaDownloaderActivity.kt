@@ -294,13 +294,35 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
         worker.execute {
             try {
                 val before = YoutubeDL.versionName(applicationContext) ?: YoutubeDL.version(applicationContext) ?: "unknown"
-                val status = YoutubeDL.getInstance().updateYoutubeDL(applicationContext, YoutubeDL.UpdateChannel.STABLE)
+                var status: YoutubeDL.UpdateStatus? = null
+                var lastFailure: Exception? = null
+                // Retry once for transient GitHub API/network failures. The library
+                // restores its bundled extractor if installation itself fails.
+                repeat(2) { attempt ->
+                    if (status == null && lastFailure == null) {
+                        try {
+                            status = YoutubeDL.getInstance().updateYoutubeDL(applicationContext, YoutubeDL.UpdateChannel.STABLE)
+                        } catch (e: Exception) {
+                            lastFailure = e
+                            if (attempt == 0) {
+                                Thread.sleep(1200L)
+                                lastFailure = null
+                            }
+                        }
+                    }
+                }
+                if (lastFailure != null) throw lastFailure!!
                 val after = YoutubeDL.versionName(applicationContext) ?: YoutubeDL.version(applicationContext) ?: "unknown"
+                val verifiedUpdate = status == YoutubeDL.UpdateStatus.DONE && after != before
                 runOnUiThread {
-                    details.text = if (status == YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE)
-                        "Extractor is already current • yt-dlp $after.\\n\\nThis update does not add curl-cffi/browser impersonation support, so some TikTok links may still fail."
-                    else
-                        "Extractor updated • $before → $after.\\n\\nAnalyse the link again. Browser impersonation support is a separate Android dependency."
+                    details.text = when {
+                        status == YoutubeDL.UpdateStatus.ALREADY_UP_TO_DATE ->
+                            "Extractor is already current • yt-dlp $after.\\n\\nThis Android runtime does not bundle curl-cffi browser impersonation, so TikTok may still fail when the site requires it."
+                        verifiedUpdate ->
+                            "Extractor updated and verified • $before → $after.\\n\\nThis update does not install curl-cffi; TikTok impersonation remains unavailable in this Android runtime."
+                        else ->
+                            "EXTRACTOR UPDATE NOT VERIFIED\\nThe updater returned status $status, but the installed version did not confirm a change ($before → $after). The existing extractor was retained. Try again on a stable connection."
+                    }
                     updateEngine.isEnabled = true
                     analyse.isEnabled = true
                     analysedUrl = null
