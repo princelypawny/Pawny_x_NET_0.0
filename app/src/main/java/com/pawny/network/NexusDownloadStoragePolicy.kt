@@ -34,7 +34,13 @@ object NexusDownloadStoragePolicy {
             "application/pdf" -> "pdf"
             else -> ""
         }
-        val raw = candidate ?: "download"
+        val mimeFallbackName = when {
+            mime.startsWith("video/") -> "video"
+            mime.startsWith("audio/") -> "audio"
+            mime.startsWith("image/") -> "image"
+            else -> "download"
+        }
+        val raw = candidate ?: mimeFallbackName
         val clean = raw.map { ch ->
             if (ch == '/' || ch == '\\' || ch == ':' || ch == '*' || ch == '?' || ch == '"' || ch == '<' || ch == '>' || ch == '|' || ch.code < 32 || ch.code == 127) '_' else ch
         }.joinToString("").trim().trim('.').take(120).ifBlank { "download" }
