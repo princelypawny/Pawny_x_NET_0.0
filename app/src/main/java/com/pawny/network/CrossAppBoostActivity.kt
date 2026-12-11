@@ -6,6 +6,8 @@ import android.graphics.Color
 import android.net.TrafficStats
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.ArrayAdapter
@@ -55,6 +57,7 @@ class CrossAppBoostActivity : Activity() {
         report = text("Loading app counters…",12f,muted,false).apply { setPadding(0,dp(10),0,dp(10)) }
         card.addView(report)
         card.addView(button("REFRESH PER-APP COUNTERS") { refresh() })
+        card.addView(button("MEASURE SELECTED APP • 10 SECONDS") { sampleSelected() })
         card.addView(button("OPEN SELECTED APP") { launchSelected() })
         card.addView(button("APP DATA & BATTERY SETTINGS") { openAppSettings() })
         card.addView(button("ANDROID DATA SAVER SETTINGS") {
@@ -103,6 +106,31 @@ class CrossAppBoostActivity : Activity() {
         val rx = app.receivedBytes?.let(AppTrafficMonitor::formatBytes) ?: "Unavailable"
         val tx = app.transmittedBytes?.let(AppTrafficMonitor::formatBytes) ?: "Unavailable"
         report.text = "APP: ${app.label}\nPACKAGE: ${app.packageName}\nUID: ${app.uid}\n\nRECEIVED SINCE BOOT: $rx\nSENT SINCE BOOT: $tx\n\nCounters may be unavailable on some OEM builds. These are Android UID counters, not carrier billing totals."
+    }
+
+    private fun sampleSelected() {
+        if (!::selected.isInitialized) return
+        val app = selected
+        val rxStart = TrafficStats.getUidRxBytes(app.uid)
+        val txStart = TrafficStats.getUidTxBytes(app.uid)
+        if (rxStart < 0L || txStart < 0L) {
+            report.text = "Android does not expose traffic counters for ${app.label} on this device."
+            return
+        }
+        report.text = "MEASURING ${app.label} • 10 seconds…\nKeep this screen open while the selected app uses the network."
+        Handler(Looper.getMainLooper()).postDelayed({
+            if (isFinishing || isDestroyed || !::selected.isInitialized || selected.uid != app.uid) return@postDelayed
+            val rxEnd = TrafficStats.getUidRxBytes(app.uid)
+            val txEnd = TrafficStats.getUidTxBytes(app.uid)
+            if (rxEnd < rxStart || txEnd < txStart) {
+                report.text = "Counter reset or unavailable during sample. Repeat the measurement."
+            } else {
+                val rx = rxEnd - rxStart
+                val tx = txEnd - txStart
+                val total = rx + tx
+                report.text = "10-SECOND APP SESSION • ${app.label}\n\nRECEIVED: ${AppTrafficMonitor.formatBytes(rx)}\nSENT: ${AppTrafficMonitor.formatBytes(tx)}\nTOTAL: ${AppTrafficMonitor.formatBytes(total)}\nAVERAGE OBSERVED RATE: ${"%.1f".format(total / 10.0 / 1024.0)} KiB/s\n\nThis is a per-UID counter delta during the sample, not a controlled throughput test or guaranteed app-only payload measurement."
+            }
+        }, 10_000L)
     }
 
     private fun launchSelected() {
