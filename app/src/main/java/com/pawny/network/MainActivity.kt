@@ -137,32 +137,23 @@ class MainActivity : ComponentActivity() {
         val nexusGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
         val securityGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
 
-        // The actual crowned-pawn / fallen-king artwork supplied for PAWNY X NETWORK.
-        val hero = card(homeGroup).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        // The crowned-pawn artwork now lives behind the interface as a full-screen scene.
+        // Keep the logo in the header; do not repeat the artwork as a small topper card.
         val visualsPrefs = getSharedPreferences("pawny_visuals", MODE_PRIVATE)
-        val heroArt = ImageView(this).apply {
-            setImageResource(R.drawable.ic_pawny_crowned_pawn)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            background = glassShape()
-            clipToOutline = true
-            contentDescription = "PAWNY crowned pawn standing over the fallen golden king on a purple chessboard"
-        }
-        hero.addView(heroArt, LinearLayout.LayoutParams(-1, dp(184)).apply {
-            bottomMargin = dp(8)
-        })
-        lateinit var motionButton: Button
-        motionButton = btn(if (visualsPrefs.getBoolean("motion_enabled", true)) "MOTION: ON" else "MOTION: OFF", panel) {
-            val enabled = !visualsPrefs.getBoolean("motion_enabled", true)
-            visualsPrefs.edit().putBoolean("motion_enabled", enabled).apply()
-            backdrop?.setMotionEnabled(enabled)
-            motionButton.text = if (enabled) "MOTION: ON" else "MOTION: OFF"
-        }
-        hero.addView(motionButton)
+        val hero = card(homeGroup).apply { gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(18),dp(14),dp(18),dp(12)) }
         hero.addView(txt("A PAWN CAN BECOME ANYTHING.",17f,white,true).apply { gravity = Gravity.CENTER })
         hero.addView(txt("ONE PIECE. SIX POSSIBILITIES. YOUR MOVE.",9f,muted,true).apply {
             gravity = Gravity.CENTER
-            setPadding(0, dp(5), 0, dp(2))
+            setPadding(0, dp(4), 0, dp(5))
         })
+        lateinit var motionButton: Button
+        motionButton = btn(if (visualsPrefs.getBoolean("motion_enabled", true)) "AMBIENT MOTION ON" else "AMBIENT MOTION OFF", panel) {
+            val enabled = !visualsPrefs.getBoolean("motion_enabled", true)
+            visualsPrefs.edit().putBoolean("motion_enabled", enabled).apply()
+            backdrop?.setMotionEnabled(enabled)
+            motionButton.text = if (enabled) "AMBIENT MOTION ON" else "AMBIENT MOTION OFF"
+        }
+        hero.addView(motionButton, LinearLayout.LayoutParams(-2, dp(38)))
 
         val dashboard = card(homeGroup)
         dashboard.addView(section("NETWORK OVERVIEW", "Live connection state • measured device information"))
@@ -258,7 +249,7 @@ class MainActivity : ComponentActivity() {
         game.addView(section("GAMING MODE","Session controls for your game"))
         game.addView(txt("No signal boost or lower-ping guarantee is claimed.",12f,muted,false))
         game.addView(btn("Choose game",accent) { selectGame() })
-        game.addView(btn("Start Gaming Mode",good) { show(gaming.start(this) + "\nSelected game: " + (gaming.selectedLabel ?: "Not selected")) })
+        game.addView(btn("Start Gaming Mode",accent) { show(gaming.start(this) + "\nSelected game: " + (gaming.selectedLabel ?: "Not selected")) })
         game.addView(btn("Launch selected game",accent) {
             val pkg = gaming.selectedPackage
             if (pkg == null) show("Choose a game first.")
@@ -268,7 +259,7 @@ class MainActivity : ComponentActivity() {
                 else runCatching { startActivity(launch) }.onFailure { show("Unable to launch game: " + it.message) }
             }
         })
-        game.addView(btn("Stop Gaming Mode",Color.rgb(255,184,108)) { show(gaming.stop(this)) })
+        game.addView(btn("Stop Gaming Mode",panel) { show(gaming.stop(this)) })
         game.addView(btn("Optional: Gaming Do Not Disturb",panel) {
             if (gaming.hasNotificationPolicyAccess()) show("Notification Policy access is already granted.")
             else runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
@@ -353,7 +344,7 @@ class MainActivity : ComponentActivity() {
         root.addView(boostGroup)
         root.addView(nexusGroup)
         root.addView(securityGroup)
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 3.0.0\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 3.1.0\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         val pageScroll = ScrollView(this).apply {
