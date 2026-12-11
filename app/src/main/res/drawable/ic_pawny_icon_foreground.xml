@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- PAWNY: the crowned pawn takes the board while the king falls. -->
+    <path android:fillColor="#D8C5FF" android:pathData="M8,78 L100,78 L100,86 L8,86 Z" />
+    <path android:fillColor="#6C4BA8" android:pathData="M8,78 L30,78 L30,86 L8,86 Z M52,78 L74,78 L74,86 L52,86 Z M30,86 L52,86 L52,94 L30,94 Z M74,86 L100,86 L100,94 L74,94 Z" />
+    <path android:fillColor="#FFC66E" android:pathData="M25,26 L30,12 L40,21 L49,7 L58,21 L68,12 L73,26 Z" />
+    <path android:fillColor="#FFF0C9" android:pathData="M23,27 L75,27 L72,33 L26,33 Z" />
+    <path android:fillColor="#E9DDFF" android:strokeColor="#FFFFFF" android:strokeWidth="1.2" android:pathData="M49,33 C61,33 69,42 69,53 C69,63 61,69 49,69 C37,69 29,63 29,53 C29,42 37,33 49,33 Z" />
+    <path android:fillColor="#9A73E8" android:strokeColor="#F4ECFF" android:strokeWidth="1.5" android:pathData="M39,66 L59,66 C60,75 67,79 76,83 C80,85 82,89 82,94 L16,94 C16,89 18,85 22,83 C31,79 38,75 39,66 Z" />
+    <path android:fillColor="#4A2D7E" android:pathData="M15,91 L83,91 L87,97 L11,97 Z" />
+    <!-- The toppled king, angled away from the crowned pawn. -->
+    <path android:fillColor="#F0B85D" android:pathData="M78,37 L82,31 L87,35 L91,27 L95,35 L100,31 L102,39 L96,42 L92,48 L85,47 L81,42 Z" />
+    <path android:fillColor="#D8C5FF" android:pathData="M84,48 L96,44 L100,57 L94,69 L82,65 L78,56 Z" />
+    <path android:fillColor="#8060B8" android:pathData="M80,63 L96,67 L91,78 L75,73 Z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.85" android:pathData="M49,39 L52,46 L59,49 L52,52 L49,59 L46,52 L39,49 L46,46 Z" />
+</vector>
