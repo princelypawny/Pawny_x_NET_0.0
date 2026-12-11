@@ -47,6 +47,7 @@ class NexusBrowserActivity : Activity() {
     private lateinit var menuButton: Button
     private lateinit var tabButton: Button
     private lateinit var pageProgress: ProgressBar
+    private lateinit var floatingAssistant: NexusFloatingDownloadAssistant
     private val tabs = mutableListOf<WebView>()
     private var imagesEnabled = true
     private var adBlockingEnabled = true
@@ -63,7 +64,7 @@ class NexusBrowserActivity : Activity() {
             val mode = getSharedPreferences("pawny_appearance", MODE_PRIVATE).getString("theme", "dark")
             return when (mode) {
                 "light" -> true
-                "system" -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+                "system" -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES
                 else -> false
             }
         }
@@ -202,6 +203,13 @@ class NexusBrowserActivity : Activity() {
         setContentView(root)
 
         createTab(null)
+        floatingAssistant = NexusFloatingDownloadAssistant(this, webHost) { mediaUrl ->
+            enqueueDownload(mediaUrl, web.settings.userAgentString, null, null)
+        }
+        floatingAssistant.attach(web)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7102)
+        }
         if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
             val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
             val sharedUrl = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
@@ -242,6 +250,7 @@ class NexusBrowserActivity : Activity() {
         web = tabs[index]
         web.onResume()
         webHost.addView(web, FrameLayout.LayoutParams(-1, -1))
+        if (::floatingAssistant.isInitialized) floatingAssistant.attach(web)
         address.setText(web.url ?: "")
         tabButton.text = tabs.size.toString() + " TAB" + if (tabs.size == 1) "" else "S"
     }
@@ -308,7 +317,10 @@ class NexusBrowserActivity : Activity() {
                     super.onPageFinished(view, url)
                     rememberHistory(url)
                     if (url.startsWith("file:", true)) view.settings.allowFileAccess = false
-                    if (::web.isInitialized && view === web) address.setText(url)
+                    if (::web.isInitialized && view === web) {
+                        address.setText(url)
+                        if (::floatingAssistant.isInitialized) floatingAssistant.refreshPage(false)
+                    }
                 }
             }
             setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
@@ -322,7 +334,7 @@ class NexusBrowserActivity : Activity() {
         popup.menu.add(Menu.NONE, MENU_NEW_TAB, Menu.NONE, "New tab")
         popup.menu.add(Menu.NONE, MENU_TABS, Menu.NONE, "Manage tabs (" + tabs.size + ")")
         popup.menu.add(Menu.NONE, MENU_DOWNLOADS, Menu.NONE, "Downloads")
-        popup.menu.add(Menu.NONE, MENU_DOWNLOAD_MEDIA, Menu.NONE, "Download current media")
+        popup.menu.add(Menu.NONE, MENU_DOWNLOAD_MEDIA, Menu.NONE, "Scan page for downloads")
         popup.menu.add(Menu.NONE, MENU_BOOKMARK, Menu.NONE, "Add bookmark")
         popup.menu.add(Menu.NONE, MENU_BOOKMARKS, Menu.NONE, "Bookmarks")
         popup.menu.add(Menu.NONE, MENU_HISTORY, Menu.NONE, "History")
@@ -443,13 +455,8 @@ class NexusBrowserActivity : Activity() {
     }
 
     private fun downloadCurrentMedia() {
-        val script = "(function(){var v=document.querySelector('video');return v?(v.currentSrc||v.src||''):'';})()"
-        web.evaluateJavascript(script) { encoded ->
-            val mediaUrl = runCatching { org.json.JSONTokener(encoded).nextValue() as? String }.getOrNull().orEmpty()
-            val supported = NexusDownloadPolicy.isSupportedPublicMediaUrl(mediaUrl)
-            if (supported) enqueueDownload(mediaUrl, web.settings.userAgentString, null, null)
-            else note.text = "No ordinary public media file is exposed. Some social platforms use protected, segmented, login-gated or blob streams; Nexus will not bypass those restrictions."
-        }
+        if (::floatingAssistant.isInitialized) floatingAssistant.refreshPage(true)
+        else note.text = "Download assistant is still starting. Try again in a moment."
     }
 
     private fun shareCurrentPage() {
