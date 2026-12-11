@@ -70,6 +70,8 @@ class MainActivity : ComponentActivity() {
     private val muted: Int get() = if (lightTheme) Color.rgb(103,91,125) else Color.rgb(177,160,204)
     private val good: Int get() = if (lightTheme) Color.rgb(27,143,126) else Color.rgb(91,216,190)
     private var backdrop: PawnyBackdropView? = null
+    private lateinit var pageScroll: ScrollView
+    private var selectedSection: String = "home"
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importProfile(uri)
@@ -347,7 +349,7 @@ class MainActivity : ComponentActivity() {
         root.addView(txt("PAWNY X NETWORK  •  VERSION 3.1.0\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
-        val pageScroll = ScrollView(this).apply {
+        pageScroll = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(Color.TRANSPARENT)
             addView(root)
@@ -394,6 +396,8 @@ class MainActivity : ComponentActivity() {
                     listOf(homeGroup, boostGroup, nexusGroup, securityGroup).forEach { group ->
                         group.visibility = if (group === selectedGroup) android.view.View.VISIBLE else android.view.View.GONE
                     }
+                    selectedSection = when (selectedGroup) { boostGroup -> "boost"; nexusGroup -> "nexus"; securityGroup -> "security"; else -> "home" }
+                    getSharedPreferences("pawny_navigation", MODE_PRIVATE).edit().putString("selected_section", selectedSection).apply()
                     renderNavigation(selectedGroup)
                     pageScroll.smoothScrollTo(0, 0)
                 }
@@ -407,7 +411,13 @@ class MainActivity : ComponentActivity() {
         navItem("✦\nBOOST", boostGroup)
         navItem("◈\nNEXUS", nexusGroup)
         navItem("♙\nSECURITY", securityGroup)
-        renderNavigation(homeGroup)
+        selectedSection = savedInstanceState?.getString("pawny_selected_section")
+            ?: getSharedPreferences("pawny_navigation", MODE_PRIVATE).getString("selected_section", "home") ?: "home"
+        val restoredGroup = when (selectedSection) { "boost" -> boostGroup; "nexus" -> nexusGroup; "security" -> securityGroup; else -> homeGroup }
+        listOf(homeGroup, boostGroup, nexusGroup, securityGroup).forEach { group ->
+            group.visibility = if (group === restoredGroup) android.view.View.VISIBLE else android.view.View.GONE
+        }
+        renderNavigation(restoredGroup)
         shell.addView(navigation, LinearLayout.LayoutParams(-1, -2).apply {
             leftMargin = dp(10); rightMargin = dp(10); bottomMargin = dp(8)
         })
@@ -419,6 +429,7 @@ class MainActivity : ComponentActivity() {
         scene.addView(shell, android.widget.FrameLayout.LayoutParams(-1, -1))
         setContentView(scene)
         ViewCompat.requestApplyInsets(root)
+        pageScroll.post { pageScroll.scrollTo(0, savedInstanceState?.getInt("pawny_scroll_y", 0) ?: 0) }
         gaming.restoreScreenFlag(this)
         refreshDashboard()
     }
@@ -1048,6 +1059,12 @@ class MainActivity : ComponentActivity() {
         networkCallback?.let { callback -> runCatching { cm.unregisterNetworkCallback(callback) } }
         networkCallback = null
         super.onStop()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pawny_selected_section", selectedSection)
+        if (::pageScroll.isInitialized) outState.putInt("pawny_scroll_y", pageScroll.scrollY)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
