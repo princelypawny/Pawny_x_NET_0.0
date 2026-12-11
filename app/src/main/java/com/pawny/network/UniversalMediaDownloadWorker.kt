@@ -48,7 +48,6 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
             FFmpeg.getInstance().init(applicationContext)
             val request = YoutubeDLRequest(url)
             request.addOption("--newline")
-            request.addOption("--no-warnings")
             request.addOption("--continue")
             request.addOption("--no-overwrites")
             request.addOption("--yes-playlist")
