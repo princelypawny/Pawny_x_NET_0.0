@@ -47,6 +47,7 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
         return try {
             createChannel()
             setForeground(foregroundInfo("Preparing ${parsed.host}", 0, false))
+            setProgressAsync(workDataOf("stage" to "preparing", "progress" to 0))
             YoutubeDL.getInstance().init(applicationContext)
             FFmpeg.getInstance().init(applicationContext)
             val request = YoutubeDLRequest(url)
@@ -65,7 +66,7 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
             runInterruptible(Dispatchers.IO) {
                 YoutubeDL.getInstance().execute(request, processId) { percent, eta, _ ->
                 val value = percent.toInt().coerceIn(0, 100)
-                setProgressAsync(workDataOf("progress" to value, "eta" to eta.coerceAtLeast(0)))
+                setProgressAsync(workDataOf("stage" to "downloading", "progress" to value, "eta" to eta.coerceAtLeast(0)))
                 val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 manager.notify(notificationId, notification("Downloading ${parsed.host}", value, true).build())
                 }
