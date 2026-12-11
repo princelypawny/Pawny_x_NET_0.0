@@ -225,13 +225,13 @@ class NexusFloatingDownloadAssistant(
             (function() {
               const out = new Map();
               const pageName = (document.title || location.hostname || 'Web media').trim().slice(0, 90);
-              const textOf = el => ((el && (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.textContent)) || '').replace(/\\s+/g, ' ').trim().slice(0, 90);
+              const textOf = el => ((el && (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.textContent)) || '').replace(/\s+/g, ' ').trim().slice(0, 90);
               const add = (raw, label, kind, preview) => {
                 try {
                   if (!raw) return;
                   const u = new URL(raw, document.baseURI);
                   if (!['http:', 'https:'].includes(u.protocol)) return;
-                  if (/^(blob:|data:)/i.test(raw) || /\\.m3u8?(?:$|[?#])|\\.mpd(?:$|[?#])/i.test(u.href)) return;
+                  if (/^(blob:|data:)/i.test(raw) || /\.m3u8?(?:$|[?#])|\.mpd(?:$|[?#])/i.test(u.href)) return;
                   if (!out.has(u.href)) out.set(u.href, {url:u.href, label:(label || u.pathname.split('/').pop() || pageName), kind, preview:preview || null});
                 } catch (_) {}
               };
@@ -240,7 +240,7 @@ class NexusFloatingDownloadAssistant(
                 const downloadName = a.getAttribute('download') || '';
                 const parsed = (() => { try { return new URL(href, location.href); } catch (_) { return null; } })();
                 const name = downloadName || textOf(a) || a.querySelector('img')?.alt || parsed?.pathname.split('/').pop() || pageName + ' • file ' + (i + 1);
-                const fileLike = /\\.(?:mp4|m4v|mov|webm|mkv|avi|mp3|m4a|aac|wav|flac|ogg|opus|jpg|jpeg|png|gif|webp|avif|svg|pdf|doc|docx|xls|xlsx|ppt|pptx|zip|rar|7z|apk|txt|csv|epub|iso)(?:$|[?#])/i.test(href);
+                const fileLike = /\.(?:mp4|m4v|mov|webm|mkv|avi|mp3|m4a|aac|wav|flac|ogg|opus|jpg|jpeg|png|gif|webp|avif|svg|pdf|doc|docx|xls|xlsx|ppt|pptx|zip|rar|7z|apk|txt|csv|epub|iso)(?:$|[?#])/i.test(href);
                 if (downloadName || fileLike) add(href, name, 'FILE', a.querySelector('img')?.currentSrc || null);
               });
               document.querySelectorAll('video, audio').forEach((el, i) => {
