@@ -21,6 +21,13 @@ class UniversalMediaPolicyTest {
         assertNull(UniversalMediaPolicy.normalizePublicUrl("https://user:pass@example.com/video"))
     }
 
+    @Test fun rejectsMissingAndEmptyDownloadOutputs() {
+        assertEquals(false, UniversalMediaPolicy.isUsableOutput(false, 4096L))
+        assertEquals(false, UniversalMediaPolicy.isUsableOutput(true, 0L))
+        assertEquals(false, UniversalMediaPolicy.isUsableOutput(false, 0L))
+        assertEquals(true, UniversalMediaPolicy.isUsableOutput(true, 1L))
+    }
+
     @Test fun qualityProfilesAreBoundedAndExplicit() {
         assertEquals("bestvideo[height<=1080]+bestaudio/best[height<=1080]/best", UniversalMediaPolicy.qualityOptions(1).first().second)
         assertEquals("bestvideo[height<=720]+bestaudio/best[height<=720]/best", UniversalMediaPolicy.qualityOptions(2).first().second)
