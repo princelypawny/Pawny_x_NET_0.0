@@ -119,7 +119,9 @@ class NexusBrowserActivity : Activity() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(5), dp(4), dp(8))
+            setPadding(dp(10), dp(7), dp(7), dp(9))
+            background = glassSurface()
+            elevation = dp(5).toFloat()
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brand.addView(TextView(this).apply {
@@ -138,7 +140,7 @@ class NexusBrowserActivity : Activity() {
         header.addView(tabButton, LinearLayout.LayoutParams(-2, dp(40)).apply { rightMargin = dp(5) })
         menuButton = action("⋮") { showBrowserMenu() }
         header.addView(menuButton, LinearLayout.LayoutParams(dp(44), dp(40)))
-        root.addView(header)
+        root.addView(header, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
 
         val addressRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         address = EditText(this).apply {
@@ -162,19 +164,20 @@ class NexusBrowserActivity : Activity() {
         }
         addressRow.addView(address, LinearLayout.LayoutParams(0, dp(48), 1f))
         addressRow.addView(action("GO") { loadAddress() }, LinearLayout.LayoutParams(dp(54), dp(44)).apply { leftMargin = dp(6) })
-        root.addView(addressRow)
+        root.addView(addressRow, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) })
 
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, dp(6), 0, dp(6))
+            setPadding(dp(5), dp(6), dp(5), dp(6))
+            background = glassSurface()
         }
         nav.addView(action("‹") { if (web.canGoBack()) web.goBack() else note.text = "No previous page in this tab." }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
         nav.addView(action("›") { if (web.canGoForward()) web.goForward() else note.text = "No next page in this tab." }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
         nav.addView(action("⌂") { web.loadUrl(HOME_URL) }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
         nav.addView(action("↻") { web.reload() }, LinearLayout.LayoutParams(0, dp(42), 1f).apply { rightMargin = dp(4) })
         nav.addView(action("↓") { showDownloads() }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        root.addView(nav)
+        root.addView(nav, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5); bottomMargin = dp(6) })
 
         note = TextView(this).apply {
             text = "Ready • Open a site or search. Browser tools are inside the ⋮ menu."

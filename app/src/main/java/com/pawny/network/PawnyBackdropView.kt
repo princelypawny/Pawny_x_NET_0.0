@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.view.View
@@ -104,6 +105,29 @@ class PawnyBackdropView(context: Context) : View(context) {
         val ringY = h * (0.34f + 0.025f * kotlin.math.cos(phase * Math.PI * 2).toFloat())
         canvas.drawCircle(ringX, ringY, w * 0.26f, paint)
         canvas.drawCircle(ringX, ringY, w * 0.34f, paint)
+
+        // Broad, low-contrast liquid contours create the soft water-glass movement
+        // without expensive blur filters or a continuously invalidated full-screen layer.
+        paint.style = Paint.Style.STROKE
+        paint.strokeCap = Paint.Cap.ROUND
+        val wave = kotlin.math.sin(phase * Math.PI * 2).toFloat()
+        for (layer in 0..2) {
+            val path = Path().apply {
+                moveTo(-w * 0.12f, h * (0.28f + layer * 0.22f))
+                cubicTo(
+                    w * 0.18f, h * (0.17f + layer * 0.22f + wave * 0.025f),
+                    w * 0.67f, h * (0.42f + layer * 0.17f - wave * 0.02f),
+                    w * 1.12f, h * (0.27f + layer * 0.22f)
+                )
+            }
+            paint.color = if (light) 0xFF8B6AD2.toInt() else 0xFFC6A7FF.toInt()
+            paint.strokeWidth = resources.displayMetrics.density * (13f - layer * 3f)
+            paint.alpha = if (light) 9 + layer * 3 else 13 + layer * 4
+            canvas.drawPath(path, paint)
+            paint.strokeWidth = resources.displayMetrics.density * 1.15f
+            paint.alpha = if (light) 24 + layer * 5 else 35 + layer * 7
+            canvas.drawPath(path, paint)
+        }
         paint.style = Paint.Style.FILL
         val points = arrayOf(
             0.12f to 0.18f, 0.78f to 0.14f, 0.91f to 0.37f,
