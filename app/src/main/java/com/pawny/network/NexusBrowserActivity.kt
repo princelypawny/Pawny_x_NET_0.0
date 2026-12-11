@@ -792,8 +792,8 @@ class NexusBrowserActivity : Activity() {
 
     private fun glassSurface() = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        if (isLight) intArrayOf(0xD9FFFFFF.toInt(), 0xC8F1ECFA.toInt())
-        else intArrayOf(0xD92A1A3C.toInt(), 0xC6100B18.toInt(), 0xD926173D.toInt())
+        if (isLight) intArrayOf(0xE8FFFFFF.toInt(), 0xD9F8F4FF.toInt())
+        else intArrayOf(0xE03F2B5D.toInt(), 0xCC1B1230.toInt(), 0xE03A235B.toInt())
     ).apply {
         cornerRadius = dp(19).toFloat()
         setStroke(dp(1), if (isLight) 0x665E477F.toInt() else 0x667E5BB5)
@@ -806,8 +806,8 @@ class NexusBrowserActivity : Activity() {
         setTextColor(primaryTextColor)
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            if (isLight) intArrayOf(0xFFEDE7F7.toInt(), 0xFFDED4F0.toInt())
-            else intArrayOf(0xFF8051C7.toInt(), 0xFF38234F.toInt())
+            if (isLight) intArrayOf(0x99F4F0FC.toInt(), 0x80E5DDF5.toInt())
+            else intArrayOf(0xA08058CE.toInt(), 0x803D285F.toInt())
         ).apply {
             cornerRadius = dp(12).toFloat()
             setStroke(dp(1), if (isLight) 0x553F4B65 else 0x665F6688)
