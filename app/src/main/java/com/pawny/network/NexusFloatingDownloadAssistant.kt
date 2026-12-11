@@ -254,7 +254,12 @@ class NexusFloatingDownloadAssistant(
                 const label = el.alt || textOf(el.closest('a, button, figure')) || pageName + ' • image ' + (i + 1);
                 add(el.currentSrc || el.src || (el.srcset || '').split(',')[0]?.trim().split(' ')[0], label, 'IMAGE', el.currentSrc || el.src || null);
               });
-              document.querySelectorAll('meta[property="og:video"], meta[property="og:audio"], meta[property="og:image"], meta[name="twitter:image"], meta[name="twitter:player:stream"]').forEach(m => add(m.content, pageName + ' • ' + (m.getAttribute('property') || m.name || 'media'), 'META', document.querySelector('meta[property="og:image"]')?.content || null));
+              document.querySelectorAll('meta[property^="og:video"], meta[property^="og:audio"], meta[property="og:image"], meta[name="twitter:image"], meta[name="twitter:player:stream"]').forEach(m => {
+                const key = (m.getAttribute('property') || m.name || '').toLowerCase();
+                const kind = key.includes('video') || key.includes('player:stream') ? 'VIDEO' : key.includes('audio') ? 'AUDIO' : 'IMAGE';
+                const poster = document.querySelector('meta[property="og:image"]')?.content || document.querySelector('meta[name="twitter:image"]')?.content || null;
+                add(m.content, pageName + ' • ' + kind.toLowerCase(), kind, poster);
+              });
               document.querySelectorAll('link[rel="download"][href]').forEach(l => add(l.href, textOf(l) || pageName + ' • download', 'FILE', null));
               return JSON.stringify(Array.from(out.values()).slice(0, 100));
             })();
