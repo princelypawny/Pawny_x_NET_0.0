@@ -156,6 +156,7 @@ class MainActivity : ComponentActivity() {
         dashboard.addView(status)
         dashboard.addView(btn("Refresh status",accent) { refreshDashboard() })
         dashboard.addView(btn("Measure upload / download (5 sec)",panel) { measureThroughput() })
+        dashboard.addView(btn("Network history",panel) { showNetworkHistory() })
 
         val permissions = card(securityGroup)
         permissions.addView(section("ANDROID PERMISSIONS","You stay in control • grant only what you use"))
@@ -262,7 +263,7 @@ class MainActivity : ComponentActivity() {
         intelligence.addView(btn("Run Network Autopilot",accent) { showPolicy(NetworkIntent.AUTO) })
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         modes.addView(btn("Game Mode",panel) { showPolicy(NetworkIntent.GAME) }, LinearLayout.LayoutParams(0,dp(48),1f))
-        modes.addView(btn("Stream Mode",panel) { showPolicy(NetworkIntent.STREAM) }, LinearLayout.LayoutParams(0,dp(48),1f).apply { leftMargin=dp(8) })
+        modes.addView(btn("Stream Mode",panel) { runStreamDiagnostics() }, LinearLayout.LayoutParams(0,dp(48),1f).apply { leftMargin=dp(8) })
         intelligence.addView(modes)
 
         val smart = card(nexusGroup)
@@ -701,6 +702,7 @@ class MainActivity : ComponentActivity() {
         }.getOrElse { "PROFILE VAULT ERROR  •  ${it.message ?: it.javaClass.simpleName}" }
     }
     private fun refreshDashboard() = worker.execute {
+        recordNetworkHistory()
         val state=runCatching { engine.state().name }.getOrDefault("UNKNOWN")
         setVpnToggle(state == Tunnel.State.UP.name)
         val profileSummary = runCatching {
@@ -741,6 +743,83 @@ class MainActivity : ComponentActivity() {
             else "%.0f Kbps".format(java.util.Locale.US, bits / 1_000.0)
         }
         show("LIVE DEVICE TRAFFIC • 5 SECOND SAMPLE\n\nDownload: ${rate(down)}\nUpload: ${rate(up)}\n\nThese are measured device-wide traffic rates during the sample, not maximum line speed or a carrier speed test.")
+    }
+
+
+    private fun recordNetworkHistory() {
+        val store = getSharedPreferences("pawny_network_history", MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val last = store.getLong("last_saved_at", 0L)
+        if (!NetworkHistoryPolicy.shouldRecord(now, last)) return
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val active = cm.activeNetwork
+        val caps = active?.let { runCatching { cm.getNetworkCapabilities(it) }.getOrNull() }
+        val transport = when {
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> "Wi-Fi"
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> "Mobile"
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true -> "VPN"
+            active == null -> "Offline"
+            else -> "Other"
+        }
+        val all = runCatching { org.json.JSONArray(store.getString("entries", "[]") ?: "[]") }
+            .getOrDefault(org.json.JSONArray())
+        all.put(org.json.JSONObject().put("at", now).put("transport", transport)
+            .put("validated", caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true)
+            .put("metered", runCatching { cm.isActiveNetworkMetered }.getOrDefault(true))
+            .put("downKbps", caps?.linkDownstreamBandwidthKbps ?: 0))
+        val bounded = org.json.JSONArray()
+        val first = (all.length() - NetworkHistoryPolicy.MAX_ENTRIES).coerceAtLeast(0)
+        for (i in first until all.length()) bounded.put(all.getJSONObject(i))
+        store.edit().putLong("last_saved_at", now).putString("entries", bounded.toString()).apply()
+    }
+
+    private fun showNetworkHistory() {
+        val all = runCatching {
+            org.json.JSONArray(getSharedPreferences("pawny_network_history", MODE_PRIVATE).getString("entries", "[]") ?: "[]")
+        }.getOrDefault(org.json.JSONArray())
+        if (all.length() == 0) {
+            show("NETWORK HISTORY\\nNo snapshots yet. Keep the dashboard active to collect a lightweight snapshot about once per minute.")
+            return
+        }
+        val report = buildString {
+            append("NETWORK HISTORY • LAST ").append(all.length()).append(" SNAPSHOTS\\n")
+            append("Local observations, not carrier billing records.\\n\\n")
+            for (i in all.length() - 1 downTo 0) {
+                val item = all.optJSONObject(i) ?: continue
+                val stamp = java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.getDefault())
+                    .format(java.util.Date(item.optLong("at")))
+                append(stamp).append(" • ").append(item.optString("transport")).append(" • ")
+                append(if (item.optBoolean("validated")) "Internet OK" else "Unvalidated").append(" • ")
+                append(if (item.optBoolean("metered")) "Metered" else "Unmetered/unknown")
+                val rate = item.optInt("downKbps")
+                if (rate > 0) append(" • ~").append(rate).append(" Kbps estimate")
+                append("\\n")
+            }
+        }
+        show(report)
+    }
+
+    private fun runStreamDiagnostics() = worker.execute {
+        show("STREAM MODE • checking connection stability. This does not inspect third-party player buffers.")
+        val rxBefore = android.net.TrafficStats.getTotalRxBytes()
+        val txBefore = android.net.TrafficStats.getTotalTxBytes()
+        val tcp = runCatching { NetworkProbe.run("1.1.1.1", 443, 4, 2200) }.getOrNull()
+        val dns = runCatching { UdpDnsProbe.run("1.1.1.1", 53, 4, 1500) }.getOrNull()
+        Thread.sleep(4_000L)
+        val rxAfter = android.net.TrafficStats.getTotalRxBytes()
+        val txAfter = android.net.TrafficStats.getTotalTxBytes()
+        val report = buildString {
+            append("STREAM MODE • CONNECTION DIAGNOSTICS\\n\\n")
+            append(tcp?.asText() ?: "TCP reachability unavailable").append("\\n\\n")
+            append(dns?.asText() ?: "UDP DNS response test unavailable").append("\\n\\n")
+            if (rxBefore >= 0L && txBefore >= 0L && rxAfter >= rxBefore && txAfter >= txBefore) {
+                append("Observed device traffic during 4 seconds: RX ")
+                    .append(AppTrafficMonitor.formatBytes(rxAfter - rxBefore))
+                    .append(" • TX ").append(AppTrafficMonitor.formatBytes(txAfter - txBefore))
+            } else append("Observed device traffic counters unavailable.")
+            append("\\n\\nThis is a connection diagnostic, not a streaming-app buffer measurement or pure packet-loss test.")
+        }
+        show(report)
     }
 
     private fun show(message:String) = runOnUiThread { status.text=message }
