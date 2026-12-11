@@ -16,7 +16,7 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 
 ## Update compatibility
 - Stable application ID: `com.pawny.network`.
-- Current version: `2.7.0`, version code `211` (higher than 2.4.0 / 207).
+- Current version: `2.7.0`, version code `212` (higher than 2.4.0 / 207).
 - The release workflow uses the existing user-owned `PAWNY_RELEASE_*` GitHub secrets and does not generate a new signing key.
 - To update an installed release, install the new `app-release.apk` over the existing app. Do not uninstall first: a normal signed update retains app-private settings and encrypted VPN profiles.
 - Android rejects an update if the signing certificate differs, or if the new version code is lower. If installation reports an update/signature conflict, stop and inspect the installed app's signing certificate; do not clear app data as a workaround.
