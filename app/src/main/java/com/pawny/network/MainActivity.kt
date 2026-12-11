@@ -721,22 +721,27 @@ class MainActivity : ComponentActivity() {
     }
     private fun btn(s:String,color:Int,action:()->Unit) = Button(this).apply {
         text=s; textSize=13f; isAllCaps=false; typeface=Typeface.create("sans-serif-medium",Typeface.BOLD)
-        val primary = color == accent || color == good || color == Color.rgb(255,184,108)
-        setTextColor(if (primary) Color.WHITE else white)
+        setTextColor(white)
+        // Monochrome liquid-glass control: action importance is conveyed by typography,
+        // not a purple fill. Keep the surface translucent over the animated scene.
         background=GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            when {
-                primary && lightTheme -> intArrayOf(0xA98058CE.toInt(),0x885D3CB5.toInt())
-                primary -> intArrayOf(0xA89B6BE8.toInt(),0x876038B4.toInt())
-                lightTheme -> intArrayOf(0x88F4F0FC.toInt(),0x70E5DDF5.toInt())
-                else -> intArrayOf(0x803D2A58.toInt(),0x68170F28.toInt())
-            }
+            if (lightTheme) intArrayOf(0xBFFFFFFF.toInt(),0x88E8EDF5.toInt())
+            else intArrayOf(0x66FFFFFF,0x331D2433)
         ).apply {
             cornerRadius=dp(18).toFloat()
-            setStroke(dp(1),if(lightTheme) 0x554F4770.toInt() else 0x556C5790)
+            setStroke(dp(1),if(lightTheme) 0x88747B8A.toInt() else 0x66FFFFFF)
         }
-        minHeight=dp(50); stateListAnimator=null; elevation=dp(1).toFloat()
+        minHeight=dp(50); stateListAnimator=null; elevation=dp(2).toFloat()
+        setPadding(dp(14),0,dp(14),0)
         layoutParams=LinearLayout.LayoutParams(-1,dp(51)).apply { bottomMargin=dp(9) }
+        setOnTouchListener { view,event ->
+            when(event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> view.alpha=0.72f
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> view.alpha=1f
+            }
+            false
+        }
         setOnClickListener { action() }
     }
     private fun selectGame() {
