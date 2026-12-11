@@ -165,12 +165,13 @@ class UniversalMediaDownloaderActivity : Activity() {
 
     private fun analyseLink() {
         val raw = link.text.toString().trim()
-        val uri = runCatching { Uri.parse(raw) }.getOrNull()
-        if (uri == null || uri.scheme !in listOf("http", "https") || uri.host.isNullOrBlank()) {
+        val normalized = UniversalMediaPolicy.normalizePublicUrl(raw)
+        val uri = normalized?.let(Uri::parse)
+        if (uri == null) {
             details.text = "Enter a complete HTTP or HTTPS URL."
             return
         }
-        analysedUrl = uri.toString()
+        analysedUrl = normalized
         download.isEnabled = false
         analyse.isEnabled = false
         details.text = "Inspecting public media formats from ${uri.host}…"
