@@ -166,6 +166,8 @@ class MainActivity : ComponentActivity() {
         dashboard.addView(btn("Refresh status",accent) { refreshDashboard() })
         dashboard.addView(btn("Measure upload / download (5 sec)",panel) { measureThroughput() })
         dashboard.addView(btn("Network history",panel) { showNetworkHistory() })
+        dashboard.addView(btn("Network Memory",panel) { show(NetworkMemory.profileReport(this)) })
+        dashboard.addView(btn("Monthly data budget",panel) { showDataBudget() })
 
         val permissions = card(securityGroup)
         permissions.addView(section("ANDROID PERMISSIONS","You stay in control • grant only what you use"))
@@ -392,7 +394,8 @@ class MainActivity : ComponentActivity() {
             (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
         }.getOrDefault(false)
         return "Notifications: ${if (notifications) "Allowed" else "Disabled"}  •  SIM details: ${if (phone) "Allowed" else "Not granted (optional)"}\n" +
-            "Gaming DND: ${if (dnd) "Allowed" else "Not granted"}  •  Battery: ${if (batteryExempt) "Unrestricted (user allowed)" else "Optimized (recommended)"}"
+            "Gaming DND: ${if (dnd) "Allowed" else "Not granted"}  •  Battery: ${if (batteryExempt) "Unrestricted (user allowed)" else "Optimized (recommended)"}\n" +
+            "Downloads: Android Download Manager (no broad storage permission needed on Android 10+)"
     }
 
     private fun requestNotificationPermission() {
@@ -875,6 +878,13 @@ class MainActivity : ComponentActivity() {
             active == null -> "Offline"
             else -> "Other"
         }
+        NetworkMemory.record(
+            this, transport,
+            runCatching { cm.isActiveNetworkMetered }.getOrDefault(true),
+            caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true,
+            caps?.linkDownstreamBandwidthKbps ?: 0
+        )
+        NetworkMemory.sampleDeviceTraffic(this, now)
         val all = runCatching { org.json.JSONArray(store.getString("entries", "[]") ?: "[]") }
             .getOrDefault(org.json.JSONArray())
         all.put(org.json.JSONObject().put("at", now).put("transport", transport)
@@ -911,6 +921,30 @@ class MainActivity : ComponentActivity() {
             }
         }
         show(report)
+    }
+
+    private fun showDataBudget() {
+        val prefs = getSharedPreferences("pawny_network_memory", MODE_PRIVATE)
+        val currentMb = (prefs.getLong("budgetCapBytes", 1024L * 1024L * 1024L) / (1024L * 1024L)).coerceAtLeast(100L)
+        val entry = EditText(this).apply {
+            hint = "Monthly target in MB (100–100000)"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setText(currentMb.toString())
+            setSingleLine(true)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("MONTHLY DATA BUDGET")
+            .setMessage(NetworkMemory.budgetReport(this) + "\n\nSet a local target in MB:")
+            .setView(entry)
+            .setPositiveButton("Save target") { _, _ ->
+                val mb = entry.text.toString().toLongOrNull()
+                if (mb == null) show("Enter a valid monthly budget between 100 MB and 100,000 MB.")
+                else runCatching { NetworkMemory.setBudgetMb(this, mb) }
+                    .onSuccess { show(NetworkMemory.budgetReport(this)) }
+                    .onFailure { show(it.message ?: "Unable to save data budget.") }
+            }
+            .setNegativeButton("Close", null)
+            .show()
     }
 
     private fun runStreamDiagnostics() = worker.execute {
