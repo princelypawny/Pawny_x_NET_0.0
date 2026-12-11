@@ -79,8 +79,8 @@ jobs:
             BADGING="$("$AAPT" dump badging "$apk" | head -n1)"
             echo "$BADGING"
             [[ "$BADGING" == *"name='com.pawny.network'"* ]]
-            [[ "$BADGING" == *"versionCode='213'"* ]]
-            [[ "$BADGING" == *"versionName='2.8.0'"* ]]
+            [[ "$BADGING" == *"versionCode='214'"* ]]
+            [[ "$BADGING" == *"versionName='2.9.0'"* ]]
             "$APKSIGNER" verify --verbose "$apk"
           done
           if [[ -f app/build/outputs/apk/release/app-release.apk ]]; then
@@ -88,8 +88,8 @@ jobs:
             BADGING="$("$AAPT" dump badging "$RELEASE_APK" | head -n1)"
             echo "$BADGING"
             [[ "$BADGING" == *"name='com.pawny.network'"* ]]
-            [[ "$BADGING" == *"versionCode='213'"* ]]
-            [[ "$BADGING" == *"versionName='2.8.0'"* ]]
+            [[ "$BADGING" == *"versionCode='214'"* ]]
+            [[ "$BADGING" == *"versionName='2.9.0'"* ]]
             "$APKSIGNER" verify --verbose --print-certs "$RELEASE_APK" | tee release-signature.txt
             grep -q "certificate SHA-256 digest:" release-signature.txt
             mkdir -p release-artifacts
