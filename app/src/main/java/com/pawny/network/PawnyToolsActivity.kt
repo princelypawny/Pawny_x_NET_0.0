@@ -59,6 +59,9 @@ class PawnyToolsActivity : Activity() {
         }
         root.addView(text("PAWNY  /  TOOLS",22f,ink,true))
         root.addView(text("DEVICE UTILITIES • FILES • QR • MEDIA",10f,muted,true).apply { setPadding(0,dp(4),0,dp(14)) })
+        root.addView(button("OPEN MEDIA HUB • MUSIC & VIDEO",panelColor()) {
+            startActivity(Intent(this, PawnyMediaHubActivity::class.java))
+        }.apply { textSize = 12f }, LinearLayout.LayoutParams(-1,dp(46)).apply { bottomMargin=dp(8) })
         root.addView(button("OPEN LINK / MEDIA DOWNLOADER",accent) {
             startActivity(Intent(this, UniversalMediaDownloaderActivity::class.java))
         }.apply { textSize = 12f }, LinearLayout.LayoutParams(-1,dp(48)).apply { bottomMargin=dp(8) })
