@@ -161,14 +161,31 @@ class MainActivity : ComponentActivity() {
         })
 
         val dashboard = card(homeGroup)
-        dashboard.addView(txt("NETWORK STATUS",11f,accent,true))
-        status = txt("Checking your connection…",14f,white,false).apply { setPadding(0,dp(10),0,dp(10)) }
-        dashboard.addView(status)
-        dashboard.addView(btn("Refresh status",accent) { refreshDashboard() })
-        dashboard.addView(btn("Measure upload / download (5 sec)",panel) { measureThroughput() })
-        dashboard.addView(btn("Network history",panel) { showNetworkHistory() })
-        dashboard.addView(btn("Network Memory",panel) { show(NetworkMemory.profileReport(this)) })
-        dashboard.addView(btn("Monthly data budget",panel) { showDataBudget() })
+        dashboard.addView(section("NETWORK OVERVIEW", "Live connection state • measured device information"))
+        status = txt("Checking your connection…",13f,white,false).apply {
+            setPadding(dp(14),dp(14),dp(14),dp(14))
+            background = glassShape()
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }
+        dashboard.addView(status, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+        val quickActions = listOf(
+            btn("Refresh status",accent) { refreshDashboard() },
+            btn("Traffic sample · 5 sec",panel) { measureThroughput() },
+            btn("Network history",panel) { showNetworkHistory() },
+            btn("Network Memory",panel) { show(NetworkMemory.profileReport(this)) },
+            btn("Monthly data budget",panel) { showDataBudget() }
+        )
+        quickActions.chunked(2).forEach { pair ->
+            val actionRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEachIndexed { index, action ->
+                actionRow.addView(action, LinearLayout.LayoutParams(0, dp(51), 1f).apply {
+                    if (index > 0) leftMargin = dp(8)
+                })
+            }
+            dashboard.addView(actionRow, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(2)
+            })
+        }
 
         val permissions = card(securityGroup)
         permissions.addView(section("ANDROID PERMISSIONS","You stay in control • grant only what you use"))
@@ -696,8 +713,12 @@ class MainActivity : ComponentActivity() {
     }.also { root.addView(it) }
     private fun section(title:String,sub:String) = LinearLayout(this).apply {
         orientation=LinearLayout.VERTICAL
-        addView(txt(title,15f,white,true))
-        addView(txt(sub,11f,muted,false).apply { setPadding(0,dp(3),0,dp(12)) })
+        addView(txt(title,13f,accent,true).apply { letterSpacing = 0.075f })
+        addView(txt(sub,10f,muted,false).apply {
+            letterSpacing = 0.015f
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setPadding(0,dp(4),0,dp(13))
+        })
     }
     private fun btn(s:String,color:Int,action:()->Unit) = Button(this).apply {
         text=s; textSize=13f; isAllCaps=false; typeface=Typeface.create("sans-serif-medium",Typeface.BOLD)
