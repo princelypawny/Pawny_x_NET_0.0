@@ -86,13 +86,13 @@ class PawnyBackdropView(context: Context) : View(context) {
             val drawW = art.width * scale
             val drawH = art.height * scale
             val dst = RectF((w - drawW) / 2f, (h - drawH) / 2f, (w + drawW) / 2f, (h + drawH) / 2f)
-            paint.alpha = if (light) 36 else 100
+            paint.alpha = if (light) 62 else 150
             canvas.drawBitmap(art, null, dst, paint)
             paint.alpha = 255
         }
         // Scrim keeps text readable while allowing the chess artwork to remain visible.
         paint.shader = null
-        paint.color = if (light) 0xA6F4F0FA.toInt() else 0x9A070412.toInt()
+        paint.color = if (light) 0x88F4F7FD.toInt() else 0x75070914.toInt()
         paint.style = Paint.Style.FILL
         canvas.drawRect(0f, 0f, w, h, paint)
 
