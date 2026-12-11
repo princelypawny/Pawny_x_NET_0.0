@@ -107,7 +107,7 @@ class PawnyBackdropView(context: Context) : View(context) {
         canvas.drawCircle(ringX, ringY, w * 0.34f, paint)
 
         // Broad, low-contrast liquid contours create the soft water-glass movement
-        // without expensive blur filters or a continuously invalidated full-screen layer.
+        // without expensive blur filters or high-radius shadow effects.
         paint.style = Paint.Style.STROKE
         paint.strokeCap = Paint.Cap.ROUND
         val wave = kotlin.math.sin(phase * Math.PI * 2).toFloat()

@@ -783,8 +783,8 @@ class NexusBrowserActivity : Activity() {
 
     private fun glassSurface() = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        if (isLight) intArrayOf(0xFAFFFFFF.toInt(), 0xF1ECEAF8.toInt())
-        else intArrayOf(0xEE2A1A3C.toInt(), 0xE6100B18.toInt(), 0xE926173D.toInt())
+        if (isLight) intArrayOf(0xD9FFFFFF.toInt(), 0xC8F1ECFA.toInt())
+        else intArrayOf(0xD92A1A3C.toInt(), 0xC6100B18.toInt(), 0xD926173D.toInt())
     ).apply {
         cornerRadius = dp(19).toFloat()
         setStroke(dp(1), if (isLight) 0x665E477F.toInt() else 0x667E5BB5)

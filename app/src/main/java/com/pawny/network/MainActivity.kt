@@ -689,8 +689,8 @@ class MainActivity : ComponentActivity() {
     private fun shape(color:Int,radius:Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun glassShape() = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
-        if (lightTheme) intArrayOf(0xF9FFFFFF.toInt(), 0xF4F0ECFA.toInt(), 0xF8E8E2F5.toInt())
-        else intArrayOf(0xEE241633.toInt(), 0xE8100B18.toInt(), 0xE926173D.toInt())
+        if (lightTheme) intArrayOf(0xD9FFFFFF.toInt(), 0xC8F0ECFA.toInt(), 0xD8E8E2F5.toInt())
+        else intArrayOf(0xD9241633.toInt(), 0xC8100B18.toInt(), 0xD926173D.toInt())
     ).apply {
         cornerRadius = dp(27).toFloat()
         setStroke(dp(1), if (lightTheme) 0x665E477F.toInt() else 0x667E5BB5)
@@ -739,7 +739,7 @@ class MainActivity : ComponentActivity() {
                 color == good -> intArrayOf(0xFF80F1E5.toInt(),0xFF36BDAF.toInt())
                 warning -> intArrayOf(0xFFFFD49B.toInt(),0xFFFFB86C.toInt())
                 lightTheme -> intArrayOf(0xFFE8EDF7.toInt(),0xFFD8E0F0.toInt())
-                else -> intArrayOf(0xFF30203F.toInt(),0xFF171020.toInt())
+                else -> intArrayOf(0xE630203F.toInt(),0xD6171020.toInt())
             }
         ).apply {
             cornerRadius=dp(18).toFloat()

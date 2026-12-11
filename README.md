@@ -23,7 +23,7 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 - Debug APKs are debug-signed. Install the signed release APK for the production update path.
 
 ## Implemented features
-- Liquid-glass dashboard with system / light / dark themes, a battery-aware animated purple/lavender liquid-glass ambience, a floating four-destination glass navigation bar, a redesigned six-piece pawn-reflection hero artwork, and a purple/black adaptive launcher identity. The dashboard, Nexus browser, cards, controls and navigation share one violet glass visual system.
+- Liquid-glass dashboard with system / light / dark themes, an animated purple/lavender liquid-glass ambience with a manual motion toggle and visibility-aware pause, a floating four-destination glass navigation bar, a redesigned six-piece pawn-reflection hero artwork, and a purple/black adaptive launcher identity. The dashboard, Nexus browser, cards, controls and navigation share one violet glass visual system.
 - Network Autopilot diagnostics plus automatic adaptation of PAWNY Smart Browse cache policy when the default network is metered, unvalidated, or Android estimates a low downstream link rate.
 - Game Mode session timer, TCP reachability latency/jitter/failed-sample diagnostics, and UDP DNS response timing/failure estimate.
 - Stream and Data Saver guidance, plus a persistent Smart Browse image-loading toggle to reduce browser data use.
