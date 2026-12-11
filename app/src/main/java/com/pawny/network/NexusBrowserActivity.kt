@@ -300,13 +300,7 @@ class NexusBrowserActivity : Activity() {
                 }
 
                 override fun onHideCustomView() {
-                    val shown = fullScreenView ?: return
-                    (shown.parent as? android.view.ViewGroup)?.removeView(shown)
-                    fullScreenView = null
-                    fullScreenCallback?.onCustomViewHidden()
-                    fullScreenCallback = null
-                    if (::browserRoot.isInitialized) browserRoot.visibility = View.VISIBLE
-                    window.decorView.systemUiVisibility = savedSystemUiVisibility
+                    hideFullScreenView()
                 }
             }
             webViewClient = object : WebViewClient() {
@@ -785,10 +779,20 @@ class NexusBrowserActivity : Activity() {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    private fun hideFullScreenView() {
+        val shown = fullScreenView ?: return
+        (shown.parent as? android.view.ViewGroup)?.removeView(shown)
+        fullScreenView = null
+        fullScreenCallback?.onCustomViewHidden()
+        fullScreenCallback = null
+        if (::browserRoot.isInitialized) browserRoot.visibility = View.VISIBLE
+        window.decorView.systemUiVisibility = savedSystemUiVisibility
+    }
+
     @Deprecated("Deprecated in Android 13; kept for API 26 compatibility")
     override fun onBackPressed() {
         if (fullScreenView != null) {
-            web.webChromeClient?.onHideCustomView()
+            hideFullScreenView()
         } else if (::web.isInitialized && web.canGoBack()) web.goBack()
         else if (tabs.size > 1) closeCurrentTab()
         else super.onBackPressed()
