@@ -99,6 +99,7 @@ class NexusBrowserActivity : Activity() {
         private const val MENU_RECOVER = 15
         private const val MENU_SHARE = 16
         private const val MENU_CLEAR_DATA = 17
+        private const val MENU_UNIVERSAL_DOWNLOADER = 18
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -267,6 +268,7 @@ class NexusBrowserActivity : Activity() {
         return WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
             settings.loadsImagesAutomatically = imagesEnabled
             settings.safeBrowsingEnabled = true
             settings.allowFileAccess = false
@@ -385,6 +387,7 @@ class NexusBrowserActivity : Activity() {
         popup.menu.add(Menu.NONE, MENU_TABS, Menu.NONE, "Manage tabs (" + tabs.size + ")")
         popup.menu.add(Menu.NONE, MENU_DOWNLOADS, Menu.NONE, "Downloads")
         popup.menu.add(Menu.NONE, MENU_DOWNLOAD_MEDIA, Menu.NONE, "Scan page for downloads")
+        popup.menu.add(Menu.NONE, MENU_UNIVERSAL_DOWNLOADER, Menu.NONE, "Analyse page with Universal Downloader")
         popup.menu.add(Menu.NONE, MENU_BOOKMARK, Menu.NONE, "Add bookmark")
         popup.menu.add(Menu.NONE, MENU_BOOKMARKS, Menu.NONE, "Bookmarks")
         popup.menu.add(Menu.NONE, MENU_HISTORY, Menu.NONE, "History")
@@ -404,6 +407,11 @@ class NexusBrowserActivity : Activity() {
                 MENU_TABS -> showTabs()
                 MENU_DOWNLOADS -> showDownloads()
                 MENU_DOWNLOAD_MEDIA -> downloadCurrentMedia()
+                MENU_UNIVERSAL_DOWNLOADER -> {
+                    val current = web.url
+                    if (current.isNullOrBlank() || current == "about:blank") note.text = "Open a page first."
+                    else startActivity(Intent(this, UniversalMediaDownloaderActivity::class.java).putExtra(Intent.EXTRA_TEXT, current))
+                }
                 MENU_BOOKMARK -> addBookmark()
                 MENU_BOOKMARKS -> showBookmarks()
                 MENU_HISTORY -> showHistory()
@@ -836,6 +844,7 @@ class NexusBrowserActivity : Activity() {
     override fun onResume() {
         super.onResume()
         tabs.forEach { runCatching { it.onResume(); it.resumeTimers() } }
+        if (::web.isInitialized) runCatching { CookieManager.getInstance().setAcceptThirdPartyCookies(web, true) }
     }
 
     override fun onDestroy() {
