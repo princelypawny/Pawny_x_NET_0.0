@@ -125,7 +125,13 @@ class NexusFloatingDownloadAssistant(
                     if (!url.startsWith("https://", true) && !url.startsWith("http://", true)) return@mapNotNull null
                     val uri = android.net.Uri.parse(url)
                     if (uri.host.isNullOrBlank()) return@mapNotNull null
-                    val kind = obj.optString("kind", "FILE").uppercase(Locale.ROOT)
+                    val rawKind = obj.optString("kind", "FILE").uppercase(Locale.ROOT)
+                    val kind = when {
+                        rawKind.startsWith("VIDEO") -> "VIDEO"
+                        rawKind.startsWith("AUDIO") -> "AUDIO"
+                        rawKind == "FILE" -> "FILE"
+                        else -> rawKind
+                    }
                     if (kind == "IMAGE" || kind == "POSTER" || kind == "THUMBNAIL") return@mapNotNull null
                     if (kind !in setOf("VIDEO", "AUDIO", "FILE")) return@mapNotNull null
                     Item(url, obj.optString("label").ifBlank { uri.lastPathSegment ?: "Untitled media" }, kind, obj.optString("preview").takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) })
@@ -247,8 +253,13 @@ class NexusFloatingDownloadAssistant(
                 const downloadName = a.getAttribute('download') || '';
                 const parsed = (() => { try { return new URL(href, location.href); } catch (_) { return null; } })();
                 const name = downloadName || textOf(a) || a.querySelector('img')?.alt || parsed?.pathname.split('/').pop() || pageName + ' • file ' + (i + 1);
-                const fileLike = /\.(?:mp4|m4v|mov|webm|mkv|avi|mp3|m4a|aac|wav|flac|ogg|opus|jpg|jpeg|png|gif|webp|avif|svg|pdf|doc|docx|xls|xlsx|ppt|pptx|zip|rar|7z|apk|txt|csv|epub|iso)(?:$|[?#])/i.test(href);
-                if (downloadName || fileLike) add(href, name, 'FILE', a.querySelector('img')?.currentSrc || null);
+                const ext = ((parsed?.pathname || '').split('.').pop() || '').toLowerCase();
+                const video = /^(mp4|m4v|mov|webm|mkv|avi)$/.test(ext);
+                const audio = /^(mp3|m4a|aac|wav|flac|ogg|opus)$/.test(ext);
+                const image = /^(jpg|jpeg|png|gif|webp|avif|svg)$/.test(ext);
+                const file = /^(pdf|doc|docx|xls|xlsx|ppt|pptx|zip|rar|7z|apk|txt|csv|epub|iso)$/.test(ext);
+                if (image) return;
+                if (video || audio || file || downloadName) add(href, name, video ? 'VIDEO' : audio ? 'AUDIO' : 'FILE', a.querySelector('img')?.currentSrc || null);
               });
               document.querySelectorAll('video, audio').forEach((el, i) => {
                 const label = textOf(el) || textOf(el.closest('[aria-label], [title]')) || pageName + ' • ' + (el.tagName === 'VIDEO' ? 'Video ' : 'Audio ') + (i + 1);
