@@ -1,10 +1,10 @@
-# PAWNY X NETWORK 2.8.0 release checklist
+# PAWNY X NETWORK 2.9.0 release checklist
 
 ## Automated CI
 - [ ] Unit tests pass.
 - [ ] Debug APK assembles and verifies.
 - [ ] Signed release APK assembles using the existing user-owned keystore.
-- [ ] Both APKs report application ID `com.pawny.network`, version code `213`, version name `2.8.0`.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `214`, version name `2.9.0`.
 - [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
 - [ ] SHA-256 checksums are generated and published for both APKs.
 - [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
@@ -45,7 +45,7 @@
 - VPN transport detection does not prove handshake or DNS/IP leak protection.
 
 
-## 2.8.0 permission and optimizer acceptance
+## 2.9.0 permission and optimizer acceptance
 - [ ] Notification runtime prompt appears on Android 13+ and the app Settings shortcut works after denial.
 - [ ] Optional READ_PHONE_STATE prompt appears only when SIM/carrier details are requested.
 - [ ] DND special access opens Android's Notification Policy screen; no silent DND change.
@@ -55,7 +55,7 @@
 - [ ] Denied permissions do not crash the app or block unrelated features.
 
 
-## 2.8.0 acceptance
+## 2.9.0 acceptance
 - [ ] Network history remains app-private, retains no more than 48 snapshots and records no more than once per minute.
 - [ ] History remains readable after process restart and with SIM permission denied.
 - [ ] Stream Mode clearly labels TCP, DNS and TrafficStats measurements and does not claim player-buffer QoE.
