@@ -1,9 +1,9 @@
-# PAWNY X NETWORK — ENGINE 3.2.0
+# PAWNY X NETWORK — ENGINE 3.3.1
 
 Android network-intelligence app for Android 8.0+ (API 26+). The product is a network diagnostics and supported local adaptation app; VPN is an optional protection layer.
 
 ## Active development branch
-`codex/pawny-network-3.2-glass-downloader`
+`codex/pawny-network-master-issue-13`
 
 ## Build and release
 Requires JDK 17 and Android SDK 35:
@@ -16,7 +16,7 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 
 ## Update compatibility
 - Stable application ID: `com.pawny.network`.
-- Current development version: `3.2.0`, version code `219`.
+- Current corrective build: `3.3.1`, version code `221`.
 - The release workflow uses the existing user-owned `PAWNY_RELEASE_*` GitHub secrets and does not generate a new signing key.
 - To update an installed release, install the new `app-release.apk` over the existing app. Do not uninstall first: a normal signed update retains app-private settings and encrypted VPN profiles.
 - Android rejects an update if the signing certificate differs, or if the new version code is lower. If installation reports an update/signature conflict, stop and inspect the installed app's signing certificate; do not clear app data as a workaround.
@@ -79,3 +79,10 @@ See `docs/CAPABILITY_STATUS.md`, `docs/SECURITY.md` and `docs/RELEASE_CHECKLIST.
 - Android 10+ saves into public Movies, Pictures, Music or Download collections under PAWNY X NETWORK, allowing the system media provider and file pickers to index completed files.
 - Android 8/9 retain an app-specific external-storage fallback so the app does not silently request broad storage access.
 - A focused unit-test suite covers video, image, audio, document and unknown-file routing.
+
+
+## Corrective release audit (3.3.1)
+- The adaptive launcher icon, dashboard mark and animated backdrop use the supplied crowned-pawn / toppled-king WebP artwork. The simplified vector is no longer used for those image placements.
+- The release workflow now fails if the user-owned release-signing secrets are unavailable; it must not silently produce a debug-only artifact while appearing to be a release build.
+- Automated CI is not device acceptance. Background audio service, persistent playlists, PiP/full-screen media, peer-handshake telemetry, packet-level DNS/IPv6 leak testing, VPN handover/reboot recovery, Android 11 device permissions and real-site download compatibility remain unverified until tested on target hardware.
+- TikTok browser impersonation remains unsupported by the current packaged Android runtime because Android-compatible curl-cffi is not bundled. DRM, private/login-gated and access-controlled content are not bypassed.
