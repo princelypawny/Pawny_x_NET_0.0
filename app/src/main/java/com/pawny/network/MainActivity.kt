@@ -37,6 +37,7 @@ import java.util.concurrent.Executors
 class MainActivity : ComponentActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private lateinit var status: TextView
+    private lateinit var permissionsStatus: TextView
     private lateinit var vpnStatus: TextView
     private lateinit var vault: ProfileVault
     private lateinit var engine: WireGuardEngine
@@ -70,10 +71,12 @@ class MainActivity : ComponentActivity() {
         }
     }
     private val phonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (::permissionsStatus.isInitialized) permissionsStatus.text = permissionSummary()
         show(NetworkMonitor.report(this))
     }
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        show(if (it) "Notification permission granted." else "Notifications remain disabled. You can enable them in Android Settings.") 
+        if (::permissionsStatus.isInitialized) permissionsStatus.text = permissionSummary()
+        show(if (it) "Notification permission granted." else "Notifications remain disabled. You can enable them in Android Settings.")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -156,7 +159,8 @@ class MainActivity : ComponentActivity() {
 
         val permissions = card(securityGroup)
         permissions.addView(section("ANDROID PERMISSIONS","You stay in control • grant only what you use"))
-        permissions.addView(txt(permissionSummary(),12f,muted,false).apply { setPadding(0,dp(5),0,dp(8)) })
+        permissionsStatus = txt(permissionSummary(),12f,muted,false).apply { setPadding(0,dp(5),0,dp(8)) }
+        permissions.addView(permissionsStatus)
         permissions.addView(btn("Allow notifications",accent) { requestNotificationPermission() })
         permissions.addView(btn("Allow SIM and carrier details",panel) {
             if (ContextCompat.checkSelfPermission(this,Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED)
@@ -760,6 +764,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (::gaming.isInitialized) gaming.restoreScreenFlag(this)
+        if (::permissionsStatus.isInitialized) permissionsStatus.text = permissionSummary()
         if (::engine.isInitialized) refreshDashboard()
     }
     override fun onDestroy() { backdrop?.setMotionEnabled(false); worker.shutdown(); super.onDestroy() }
