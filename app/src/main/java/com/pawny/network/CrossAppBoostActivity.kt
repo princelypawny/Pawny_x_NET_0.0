@@ -152,8 +152,8 @@ class CrossAppBoostActivity : Activity() {
 
     private fun surface() = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        if (light) intArrayOf(0xC8FFFFFF.toInt(),0xA8EDE8F8.toInt())
-        else intArrayOf(0xA92D1D43.toInt(),0x85120D1D.toInt())
+        if (light) intArrayOf(0xE8FFFFFF.toInt(),0xD9F7F3FF.toInt())
+        else intArrayOf(0xD43F2B5D.toInt(),0xC51B1230.toInt())
     ).apply { cornerRadius=dp(22).toFloat(); setStroke(dp(1),if(light)0x554E3B70 else 0x667E5BB5) }
 
     private fun text(value:String,size:Float,color:Int,bold:Boolean)=TextView(this).apply {
@@ -163,7 +163,7 @@ class CrossAppBoostActivity : Activity() {
         text=label;textSize=11f;isAllCaps=false;setTextColor(ink)
         background=android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            if(light)intArrayOf(0xC8EDE7F7.toInt(),0xA8DED4F0.toInt()) else intArrayOf(0xB94A326A.toInt(),0x99251936.toInt())
+            if(light)intArrayOf(0x88F4F0FC.toInt(),0x70E5DDF5.toInt()) else intArrayOf(0x803D2A58.toInt(),0x68170F28.toInt())
         ).apply{cornerRadius=dp(13).toFloat();setStroke(dp(1),0x557E5BB5)}
         stateListAnimator=null;setOnClickListener{click()}
     }
