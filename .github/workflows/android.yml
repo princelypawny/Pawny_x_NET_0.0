@@ -79,8 +79,8 @@ jobs:
             BADGING="$("$AAPT" dump badging "$apk" | head -n1)"
             echo "$BADGING"
             [[ "$BADGING" == *"name='com.pawny.network'"* ]]
-            [[ "$BADGING" == *"versionCode='216'"* ]]
-            [[ "$BADGING" == *"versionName='2.9.2'"* ]]
+            [[ "$BADGING" == *"versionCode='217'"* ]]
+            [[ "$BADGING" == *"versionName='3.0.0'"* ]]
             "$APKSIGNER" verify --verbose "$apk"
           done
           if [[ -f app/build/outputs/apk/release/app-release.apk ]]; then
