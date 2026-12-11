@@ -309,6 +309,7 @@ class MainActivity : ComponentActivity() {
         val tools = card(boostGroup)
         tools.addView(section("NETWORK TOOLS","Diagnostics and device information"))
         tools.addView(btn("Universal Link Downloader",accent) { startActivity(Intent(this,UniversalMediaDownloaderActivity::class.java)) })
+        tools.addView(btn("QR • File Manager • Image Tools",panel) { startActivity(Intent(this,PawnyToolsActivity::class.java)) })
         tools.addView(btn("Cross-app traffic monitor",panel) { startActivity(Intent(this,CrossAppBoostActivity::class.java)) })
         tools.addView(btn("DNS resolution test",accent) {
             worker.execute {
