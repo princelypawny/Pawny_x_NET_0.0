@@ -254,9 +254,13 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
             when (info.state) {
                 WorkInfo.State.ENQUEUED -> details.text = "QUEUED • waiting for the download worker."
                 WorkInfo.State.RUNNING -> {
+                    val stage = info.progress.getString("stage") ?: "preparing"
                     val value = info.progress.getInt("progress", 0)
                     progress.progress = value
-                    details.text = "DOWNLOADING • $value%\nThe download continues through Android WorkManager if you leave this screen."
+                    details.text = if (stage == "downloading")
+                        "DOWNLOADING • $value%\nThe download continues through Android WorkManager if you leave this screen."
+                    else
+                        "PREPARING • resolving the media and preparing the output file. Download progress will appear when bytes start transferring."
                 }
                 WorkInfo.State.SUCCEEDED -> {
                     val summary = info.outputData.getString("summary") ?: "Download complete."
@@ -361,6 +365,12 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
                 "The media is protected or DRM-restricted and cannot be downloaded by PAWNY."
             "geo" in lower || "country" in lower || "region" in lower ->
                 "The source restricts this media by region."
+            "impersonat" in lower || "curl_cffi" in lower ->
+                "TikTok or this site requires browser impersonation, but the bundled Android runtime does not include a compatible curl-cffi target. A yt-dlp script update cannot add this native dependency."
+            "unable to extract webpage" in lower || "webpage video data" in lower ->
+                "The site changed its webpage/API response and the current Android extractor could not read the media data. Try again after an extractor update; this may need a runtime dependency update."
+            "http error 403" in lower || "forbidden" in lower ->
+                "The source refused the extractor request. This may be an anti-bot restriction or missing browser impersonation support."
             "unsupported url" in lower || "no suitable extractor" in lower ->
                 "This URL is not supported by the current extractor version."
             else -> raw
