@@ -576,6 +576,7 @@ class NexusBrowserActivity : Activity() {
                     }
                 }
             if (!userAgent.isNullOrBlank()) request.addRequestHeader("User-Agent", userAgent)
+            request.addRequestHeader("Referer", web.url ?: url)
             val cookie = runCatching { CookieManager.getInstance().getCookie(url) }.getOrNull()
             if (!cookie.isNullOrBlank()) request.addRequestHeader("Cookie", cookie)
             val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
