@@ -76,7 +76,8 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
             val names = created.map { source ->
                 publishToDownloads(source) ?: error("Could not publish ${source.name} to the Android Downloads folder. The file remains in PAWNY's private recovery area.")
             }
-            val summary = "Saved ${names.size} file(s) to Downloads/PAWNY X NETWORK:\n" + names.joinToString("\n")
+            val destination = if (Build.VERSION.SDK_INT >= 29) "Downloads/PAWNY X NETWORK" else "PAWNY app-specific Downloads"
+            val summary = "Saved ${names.size} file(s) to $destination:\n" + names.joinToString("\n")
             applicationContext.getSharedPreferences("pawny_universal_downloads", Context.MODE_PRIVATE)
                 .edit().putString("last_summary", summary).putLong("last_finished", System.currentTimeMillis()).apply()
             setProgressAsync(workDataOf("progress" to 100))
