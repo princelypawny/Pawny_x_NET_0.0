@@ -76,7 +76,7 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(16), dp(18), dp(18))
-            setBackgroundColor(bg)
+            setBackgroundColor(Color.TRANSPARENT)
         }
         root.addView(text("PAWNY  /  LINK DOWNLOADER", 21f, ink, true))
         root.addView(text("MULTI-SITE MEDIA • PUBLIC LINKS • DOWNLOAD QUEUE", 10f, muted, true).apply {
@@ -155,7 +155,11 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
             "SUPPORTED SOURCES DEPEND ON THE EXTRACTOR'S CURRENT SITE SUPPORT. Public TikTok, YouTube, Instagram, Facebook, X, Reddit, Pinterest, Vimeo, Dailymotion, Twitch clips and many other extractors may work when their public media is accessible. Private, login-only, DRM-protected, geo-blocked or unsupported media will return an honest error. No access controls are bypassed.",
             10f, muted, false
         ).apply { setPadding(dp(3), dp(14), dp(3), dp(6)) })
-        setContentView(ScrollView(this).apply { addView(root) })
+        val scene = android.widget.FrameLayout(this).apply {
+            addView(PawnyBackdropView(this@UniversalMediaDownloaderActivity), android.widget.FrameLayout.LayoutParams(-1,-1))
+            addView(ScrollView(this@UniversalMediaDownloaderActivity).apply { setBackgroundColor(Color.TRANSPARENT); addView(root) }, android.widget.FrameLayout.LayoutParams(-1,-1))
+        }
+        setContentView(scene)
 
         val shared = when (intent?.action) {
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
@@ -361,8 +365,8 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
 
     private fun surface() = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        if (light) intArrayOf(0xEFFFFFFF.toInt(), 0xEDEFE8F8.toInt())
-        else intArrayOf(0xE92D1D43.toInt(), 0xE9120D1D.toInt())
+        if (light) intArrayOf(0xC8FFFFFF.toInt(), 0xA8EDE8F8.toInt())
+        else intArrayOf(0xA92D1D43.toInt(), 0x85120D1D.toInt())
     ).apply { cornerRadius = dp(22).toFloat(); setStroke(dp(1), if (light) 0x554E3B70 else 0x667E5BB5) }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean) = TextView(this).apply {
@@ -374,9 +378,9 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
         text = label; textSize = 11f; isAllCaps = false; setTextColor(ink)
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            if (color == accent) intArrayOf(0xFF8D5BEA.toInt(), 0xFF5B35A7.toInt())
-            else if (light) intArrayOf(0xFFEDE7F7.toInt(), 0xFFDED4F0.toInt())
-            else intArrayOf(0xFF4A326A.toInt(), 0xFF251936.toInt())
+            if (color == accent) intArrayOf(0xFF9B6BE8.toInt(), 0xFF6038B4.toInt())
+            else if (light) intArrayOf(0xC8EDE7F7.toInt(), 0xA8DED4F0.toInt())
+            else intArrayOf(0xB94A326A.toInt(), 0x99251936.toInt())
         ).apply { cornerRadius = dp(13).toFloat(); setStroke(dp(1), 0x557E5BB5) }
         stateListAnimator = null
         setOnClickListener { click() }
