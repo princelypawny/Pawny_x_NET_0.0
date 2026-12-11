@@ -717,11 +717,11 @@ class MainActivity : ComponentActivity() {
             } finally { connection.disconnect() }
         }
         show(result.fold(
-            { ip -> "VPN EGRESS CHECK\\nAndroid VPN transport: " + (if (vpnTransport) "detected" else "not detected") +
-                "\\nCurrent public egress IP: " + ip +
-                "\\n\\nThis confirms HTTPS egress through the device's current default route. It does not prove DNS or IPv6 leak protection, remote peer handshake age, or VPN ownership." },
+            { ip -> "VPN EGRESS CHECK\nAndroid VPN transport: " + (if (vpnTransport) "detected" else "not detected") +
+                "\nCurrent public egress IP: " + ip +
+                "\n\nThis confirms HTTPS egress through the device's current default route. It does not prove DNS or IPv6 leak protection, remote peer handshake age, or VPN ownership." },
             { error -> "VPN egress check failed: " + (error.message ?: error.javaClass.simpleName) +
-                "\\nCheck the connection and retry. No public IP was stored." }
+                "\nCheck the connection and retry. No public IP was stored." }
         ))
     }
 
@@ -828,12 +828,12 @@ class MainActivity : ComponentActivity() {
             org.json.JSONArray(getSharedPreferences("pawny_network_history", MODE_PRIVATE).getString("entries", "[]") ?: "[]")
         }.getOrDefault(org.json.JSONArray())
         if (all.length() == 0) {
-            show("NETWORK HISTORY\\nNo snapshots yet. Keep the dashboard active to collect a lightweight snapshot about once per minute.")
+            show("NETWORK HISTORY\nNo snapshots yet. Keep the dashboard active to collect a lightweight snapshot about once per minute.")
             return
         }
         val report = buildString {
-            append("NETWORK HISTORY • LAST ").append(all.length()).append(" SNAPSHOTS\\n")
-            append("Local observations, not carrier billing records.\\n\\n")
+            append("NETWORK HISTORY • LAST ").append(all.length()).append(" SNAPSHOTS\n")
+            append("Local observations, not carrier billing records.\n\n")
             for (i in all.length() - 1 downTo 0) {
                 val item = all.optJSONObject(i) ?: continue
                 val stamp = java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.getDefault())
@@ -843,7 +843,7 @@ class MainActivity : ComponentActivity() {
                 append(if (item.optBoolean("metered")) "Metered" else "Unmetered/unknown")
                 val rate = item.optInt("downKbps")
                 if (rate > 0) append(" • ~").append(rate).append(" Kbps estimate")
-                append("\\n")
+                append("\n")
             }
         }
         show(report)
@@ -859,15 +859,15 @@ class MainActivity : ComponentActivity() {
         val rxAfter = android.net.TrafficStats.getTotalRxBytes()
         val txAfter = android.net.TrafficStats.getTotalTxBytes()
         val report = buildString {
-            append("STREAM MODE • CONNECTION DIAGNOSTICS\\n\\n")
-            append(tcp?.asText() ?: "TCP reachability unavailable").append("\\n\\n")
-            append(dns?.asText() ?: "UDP DNS response test unavailable").append("\\n\\n")
+            append("STREAM MODE • CONNECTION DIAGNOSTICS\n\n")
+            append(tcp?.asText() ?: "TCP reachability unavailable").append("\n\n")
+            append(dns?.asText() ?: "UDP DNS response test unavailable").append("\n\n")
             if (rxBefore >= 0L && txBefore >= 0L && rxAfter >= rxBefore && txAfter >= txBefore) {
                 append("Observed device traffic during 4 seconds: RX ")
                     .append(AppTrafficMonitor.formatBytes(rxAfter - rxBefore))
                     .append(" • TX ").append(AppTrafficMonitor.formatBytes(txAfter - txBefore))
             } else append("Observed device traffic counters unavailable.")
-            append("\\n\\nThis is a connection diagnostic, not a streaming-app buffer measurement or pure packet-loss test.")
+            append("\n\nThis is a connection diagnostic, not a streaming-app buffer measurement or pure packet-loss test.")
         }
         show(report)
     }
