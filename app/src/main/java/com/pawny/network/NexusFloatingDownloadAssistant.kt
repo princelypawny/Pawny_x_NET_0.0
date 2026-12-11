@@ -42,10 +42,10 @@ class NexusFloatingDownloadAssistant(
         setTextColor(Color.WHITE)
         background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            intArrayOf(0xFF8C5BEE.toInt(), 0xFF3BCEC4.toInt())
+            intArrayOf(0xDCE9EDF3.toInt(), 0xB8242832.toInt())
         ).apply {
             cornerRadius = dp(28).toFloat()
-            setStroke(dp(1), 0xAAFFFFFF.toInt())
+            setStroke(dp(1), 0x99FFFFFF.toInt())
         }
         elevation = dp(9).toFloat()
         contentDescription = "Scan this page for downloadable media"
@@ -148,7 +148,7 @@ class NexusFloatingDownloadAssistant(
         val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(6), dp(12), dp(6)) }
         list.addView(TextView(activity).apply {
             text = "${items.size} downloadable media item(s). Artwork is preview-only; protected or segmented streams are excluded."
-            textSize = 11f; setTextColor(0xFFB9B1D0.toInt()); setPadding(dp(4), dp(5), dp(4), dp(10))
+            textSize = 11f; setTextColor(0xFFBFC5CE.toInt()); setPadding(dp(4), dp(5), dp(4), dp(10))
         })
         items.take(40).forEach { item ->
             val row = LinearLayout(activity).apply {
@@ -157,13 +157,13 @@ class NexusFloatingDownloadAssistant(
                 setPadding(dp(6), dp(7), dp(6), dp(7))
                 background = GradientDrawable().apply {
                     cornerRadius = dp(13).toFloat()
-                    setColor(0xFF211B35.toInt())
-                    setStroke(dp(1), 0x553FCEC9)
+                    setColor(0xE51B1D24.toInt())
+                    setStroke(dp(1), 0x66FFFFFF)
                 }
             }
             val thumb = ImageView(activity).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
-                setBackgroundColor(0xFF35304A.toInt())
+                setBackgroundColor(0xFF30343B.toInt())
                 contentDescription = "${item.kind} preview"
             }
             row.addView(thumb, LinearLayout.LayoutParams(dp(76), dp(58)).apply { rightMargin = dp(10) })
@@ -177,7 +177,7 @@ class NexusFloatingDownloadAssistant(
                     "AUDIO" -> "AUDIO  •  Direct media link"
                     else -> "FILE  •  Downloadable document"
                 }
-                textSize = 10f; setTextColor(0xFFB9B1D0.toInt()); maxLines = 2
+                textSize = 10f; setTextColor(0xFFBFC5CE.toInt()); maxLines = 2
             })
             row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
             row.setOnClickListener { onDownload(item.url) }
