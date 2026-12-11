@@ -239,13 +239,13 @@ class NexusFloatingDownloadAssistant(
               const out = new Map();
               const pageName = (document.title || location.hostname || 'Web media').trim().slice(0, 90);
               const textOf = el => ((el && (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.textContent)) || '').replace(/\s+/g, ' ').trim().slice(0, 90);
-              const add = (raw, label, kind, preview) => {
+              const add = (raw, label, kind, preview, mime) => {
                 try {
                   if (!raw) return;
                   const u = new URL(raw, document.baseURI);
                   if (!['http:', 'https:'].includes(u.protocol)) return;
                   if (/^(blob:|data:)/i.test(raw) || /\.m3u8?(?:$|[?#])|\.mpd(?:$|[?#])/i.test(u.href)) return;
-                  if (!out.has(u.href)) out.set(u.href, {url:u.href, label:(label || u.pathname.split('/').pop() || pageName), kind, preview:preview || null});
+                  if (!out.has(u.href)) out.set(u.href, {url:u.href, label:(label || u.pathname.split('/').pop() || pageName), kind, preview:preview || null, mime:mime || ''});
                 } catch (_) {}
               };
               document.querySelectorAll('a[href], area[href]').forEach((a, i) => {
@@ -268,7 +268,7 @@ class NexusFloatingDownloadAssistant(
                 el.querySelectorAll('source[src]').forEach((source, j) => {
                   const mime = (source.type || '').toLowerCase();
                   const sourceKind = mime.startsWith('video/') ? 'VIDEO' : mime.startsWith('audio/') ? 'AUDIO' : '';
-                  if (sourceKind) add(source.src, label + ' • source ' + (j + 1), sourceKind, poster);
+                  if (sourceKind) add(source.src, label + ' • source ' + (j + 1), sourceKind, poster, mime);
                 });
               });
               document.querySelectorAll('meta[property^="og:video"], meta[property^="og:audio"], meta[name="twitter:player:stream"]').forEach(m => {
