@@ -19,7 +19,7 @@ import android.view.animation.LinearInterpolator
  */
 class PawnyBackdropView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val sceneArt: Bitmap? = BitmapFactory.decodeResource(resources, R.drawable.ic_pawny_icon_foreground)
+    private val sceneArt: Bitmap? = BitmapFactory.decodeResource(resources, R.drawable.ic_pawny_crowned_pawn)
     private var phase = 0f
     private var motionEnabled = true
     private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
