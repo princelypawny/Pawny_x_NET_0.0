@@ -89,9 +89,16 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
                 Result.failure(workDataOf("error" to "Download cancelled."))
             } else {
                 val message = friendlyError(e)
-                val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                manager.notify(notificationId, notification("Download failed", 0, false).setContentText(message.take(180)).build())
-                Result.failure(workDataOf("error" to message))
+                if (runAttemptCount < MAX_NETWORK_RETRIES && isTransientNetworkError(e)) {
+                    setProgressAsync(workDataOf("stage" to "retrying", "progress" to 0, "message" to message))
+                    val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    manager.notify(notificationId, notification("Retrying download", 0, true).setContentText(message.take(180)).build())
+                    Result.retry()
+                } else {
+                    val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    manager.notify(notificationId, notification("Download failed", 0, false).setContentText(message.take(180)).build())
+                    Result.failure(workDataOf("error" to message))
+                }
             }
         } finally {
             runCatching { YoutubeDL.getInstance().destroyProcessById(processId) }
@@ -154,6 +161,19 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
             .setPriority(NotificationCompat.PRIORITY_LOW)
     }
 
+    private fun isTransientNetworkError(error: Throwable): Boolean {
+        val message = generateSequence(error) { it.cause }
+            .mapNotNull { it.message }
+            .joinToString(" ")
+            .lowercase(Locale.US)
+        return listOf(
+            "timed out", "timeout", "connection reset", "connection refused",
+            "unknown host", "temporary failure", "network is unreachable",
+            "socketexception", "http error 429", "http error 500",
+            "http error 502", "http error 503", "http error 504"
+        ).any { it in message }
+    }
+
     private fun friendlyError(error: Throwable): String {
         val raw = (error.message ?: error.javaClass.simpleName).take(700)
         val lower = raw.lowercase(Locale.US)
@@ -177,6 +197,7 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
         const val KEY_URL = "url"
         const val KEY_QUALITY = "quality"
         const val TAG = "pawny-universal-media"
+        private const val MAX_NETWORK_RETRIES = 2
         private const val CHANNEL = "pawny_downloads"
     }
 }
