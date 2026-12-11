@@ -231,9 +231,10 @@ class PawnyToolsActivity : Activity() {
                 val source=pendingMove; pendingMove=null
                 val destination=DocumentFile.fromTreeUri(this,uri)
                 val result=runCatching {
-                    val sourceParent=source?.parentFile ?: error("The source folder is unavailable.")
+                    val sourceFile=source ?: error("The source file is unavailable.")
+                    val sourceParent=sourceFile.parentFile ?: error("The source folder is unavailable.")
                     val destinationUri=DocumentsContract.buildDocumentUriUsingTree(uri,DocumentsContract.getTreeDocumentId(uri))
-                    DocumentsContract.moveDocument(contentResolver,source.uri,sourceParent.uri,destinationUri)
+                    DocumentsContract.moveDocument(contentResolver,sourceFile.uri,sourceParent.uri,destinationUri)
                 }
                 if(result.isSuccess && result.getOrNull()!=null)message("Moved successfully to ${destination?.name ?: "selected folder"}.")
                 else message("This storage provider does not support moving this item, or the move was denied. Try copy/share from the file manager.")
