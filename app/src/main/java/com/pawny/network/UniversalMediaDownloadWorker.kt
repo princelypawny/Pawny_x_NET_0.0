@@ -38,9 +38,12 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
         if (parsed.scheme !in listOf("http", "https") || parsed.host.isNullOrBlank()) {
             return Result.failure(workDataOf("error" to "Only public HTTP/HTTPS URLs are accepted."))
         }
-        val outputDir = File(applicationContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: applicationContext.filesDir, "pawny_engine")
-            .apply { mkdirs() }
-        val before = outputDir.listFiles()?.map { it.absolutePath }?.toSet().orEmpty()
+        // Each WorkManager job gets an isolated output directory. This prevents
+        // an old partial/completed file from being mistaken for this job's result.
+        val outputDir = File(
+            applicationContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: applicationContext.filesDir,
+            "pawny_engine/$id"
+        ).apply { check(mkdirs() || isDirectory) { "Could not create the private download workspace." } }
         return try {
             createChannel()
             setForeground(foregroundInfo("Preparing ${parsed.host}", 0, false))
@@ -67,11 +70,12 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
                 manager.notify(notificationId, notification("Downloading ${parsed.host}", value, true).build())
                 }
             }
-            val created = outputDir.listFiles()?.filter { it.isFile && it.absolutePath !in before }?.sortedByDescending { it.lastModified() }.orEmpty()
-            val published = created.mapNotNull { publishToDownloads(it) }
-            val names = if (published.isEmpty()) created.map { it.name } else published
-            val summary = if (names.isEmpty()) "Download finished, but no output file was found."
-                else "Saved ${names.size} file(s):\n" + names.joinToString("\n")
+            val created = outputDir.listFiles()?.filter { it.isFile && it.length() > 0L }?.sortedByDescending { it.lastModified() }.orEmpty()
+            check(created.isNotEmpty()) { "yt-dlp exited without creating a media file. The extractor may have returned metadata only or the download was interrupted." }
+            val names = created.map { source ->
+                publishToDownloads(source) ?: error("Could not publish ${source.name} to the Android Downloads folder. The file remains in PAWNY's private recovery area.")
+            }
+            val summary = "Saved ${names.size} file(s) to Downloads/PAWNY X NETWORK:\n" + names.joinToString("\n")
             applicationContext.getSharedPreferences("pawny_universal_downloads", Context.MODE_PRIVATE)
                 .edit().putString("last_summary", summary).putLong("last_finished", System.currentTimeMillis()).apply()
             setProgressAsync(workDataOf("progress" to 100))
@@ -155,6 +159,12 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
             "private" in lower || "login" in lower || "sign in" in lower || "authentication" in lower ->
                 "This media requires account/private access. PAWNY does not bypass sign-in."
             "drm" in lower || "protected" in lower -> "This media is DRM-protected or restricted."
+            "impersonat" in lower || "curl_cffi" in lower ->
+                "This site requires browser impersonation, but the bundled Android yt-dlp runtime does not provide a compatible curl-cffi target. Updating yt-dlp alone cannot install that native dependency."
+            "unable to extract webpage" in lower || "webpage video data" in lower ->
+                "The site changed its page/API response and the current Android extractor could not read the media data. Update yt-dlp and retry later; this can remain unsupported until the Android runtime gains the required dependencies."
+            "http error 403" in lower || "forbidden" in lower ->
+                "The source refused the extractor request. This may be a site-side anti-bot restriction or unavailable browser impersonation; PAWNY will not bypass access controls."
             "geo" in lower || "country" in lower || "region" in lower -> "This media is region-restricted."
             "unsupported url" in lower || "no suitable extractor" in lower -> "This URL is not supported by the current extractor version."
             else -> raw
