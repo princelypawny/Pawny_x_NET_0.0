@@ -657,12 +657,19 @@ class NexusBrowserActivity : Activity() {
         val validated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
         val downstream = caps?.linkDownstreamBandwidthKbps
         val cacheFirst = NexusCachePolicy.shouldUseCacheFirst(metered, validated, downstream)
+        val autoOptimizer = prefs.getBoolean("auto_optimizer", false)
+        if (autoOptimizer) {
+            imagesEnabled = NetworkOptimizer.shouldLoadImages(metered, validated, downstream, null)
+            tabs.forEach { tab -> tab.settings.loadsImagesAutomatically = imagesEnabled }
+        }
         tabs.forEach { tab ->
             tab.settings.cacheMode = if (cacheFirst) android.webkit.WebSettings.LOAD_CACHE_ELSE_NETWORK
             else android.webkit.WebSettings.LOAD_DEFAULT
         }
-        note.text = if (cacheFirst) "AUTOPILOT • CACHE-FIRST • metered, unvalidated or estimated slow link (" + (downstream ?: 0) + " Kbps)."
-        else "AUTOPILOT • BALANCED • validated unmetered link (" + (downstream ?: 0) + " Kbps)."
+        note.text = if (cacheFirst) "AUTOPILOT • CACHE-FIRST • metered, unvalidated or estimated slow link (" + (downstream ?: 0) + " Kbps)." +
+            if (autoOptimizer) " Images: " + if (imagesEnabled) "on." else "off to save data." else ""
+        else "AUTOPILOT • BALANCED • validated unmetered link (" + (downstream ?: 0) + " Kbps)." +
+            if (autoOptimizer) " Images: " + if (imagesEnabled) "on." else "off." else ""
     }
 
     private fun showCacheStats() {

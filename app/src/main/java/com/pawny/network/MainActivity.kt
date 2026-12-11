@@ -11,6 +11,8 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Bundle
+import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.graphics.Color
 import android.graphics.Typeface
@@ -69,6 +71,9 @@ class MainActivity : ComponentActivity() {
     }
     private val phonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         show(NetworkMonitor.report(this))
+    }
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        show(if (it) "Notification permission granted." else "Notifications remain disabled. You can enable them in Android Settings.") 
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -148,6 +153,23 @@ class MainActivity : ComponentActivity() {
         dashboard.addView(status)
         dashboard.addView(btn("Refresh status",accent) { refreshDashboard() })
         dashboard.addView(btn("Measure upload / download (5 sec)",panel) { measureThroughput() })
+
+        val permissions = card(securityGroup)
+        permissions.addView(section("ANDROID PERMISSIONS","You stay in control • grant only what you use"))
+        permissions.addView(txt(permissionSummary(),12f,muted,false).apply { setPadding(0,dp(5),0,dp(8)) })
+        permissions.addView(btn("Allow notifications",accent) { requestNotificationPermission() })
+        permissions.addView(btn("Allow SIM and carrier details",panel) {
+            if (ContextCompat.checkSelfPermission(this,Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED)
+                show("SIM and carrier permission is already granted.\n\n" + NetworkMonitor.report(this))
+            else phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
+        })
+        permissions.addView(btn("Allow Gaming Do Not Disturb",panel) {
+            if (gaming.hasNotificationPolicyAccess()) show("Notification Policy access is already granted.")
+            else runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                .onFailure { openAppPermissionSettings() }
+        })
+        permissions.addView(btn("Battery optimization settings",panel) { openBatterySettings() })
+        permissions.addView(btn("Open all PAWNY permissions in Settings",panel) { openAppPermissionSettings() })
 
         val vpn = card(securityGroup)
         vpn.addView(section("SECURE CONNECTION","WireGuard is built into PAWNY"))
@@ -230,6 +252,8 @@ class MainActivity : ComponentActivity() {
         val intelligence = card(boostGroup)
         intelligence.addView(section("NEXUS INTELLIGENCE","Adaptive guidance from measured connection quality"))
         intelligence.addView(txt("PAWNY reads TCP and UDP DNS response diagnostics. Autopilot automatically adapts Nexus Smart Browse caching when the connection is metered or unvalidated. It does not change carrier routing, boost signal or throttle other apps.",12f,muted,false))
+        intelligence.addView(btn("Run Network Booster & Optimizer",accent) { runNetworkOptimizer() })
+        intelligence.addView(txt("The booster optimizes PAWNY's own browser data use, cache behaviour and tracker filtering using live network conditions. It cannot amplify radio signal, bypass carrier limits or speed up unrelated apps.",10f,muted,false))
         intelligence.addView(btn("Run Network Autopilot",accent) { showPolicy(NetworkIntent.AUTO) })
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         modes.addView(btn("Game Mode",panel) { showPolicy(NetworkIntent.GAME) }, LinearLayout.LayoutParams(0,dp(48),1f))
@@ -283,7 +307,7 @@ class MainActivity : ComponentActivity() {
         root.addView(boostGroup)
         root.addView(nexusGroup)
         root.addView(securityGroup)
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.6.0\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.7.0\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         val pageScroll = ScrollView(this).apply {
@@ -328,6 +352,84 @@ class MainActivity : ComponentActivity() {
         ViewCompat.requestApplyInsets(root)
         gaming.restoreScreenFlag(this)
         refreshDashboard()
+    }
+
+
+    private fun permissionSummary(): String {
+        val notifications = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val phone = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+        val dnd = runCatching { gaming.hasNotificationPolicyAccess() }.getOrDefault(false)
+        val batteryExempt = runCatching {
+            (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+        }.getOrDefault(false)
+        return "Notifications: ${if (notifications) "Allowed" else "Not allowed"}  •  SIM details: ${if (phone) "Allowed" else "Optional"}\n" +
+            "Gaming DND: ${if (dnd) "Allowed" else "Not allowed"}  •  Battery optimization exemption: ${if (batteryExempt) "Granted" else "System managed"}"
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33) {
+            show("This Android version does not require a runtime notification permission.")
+        } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            show("Notification permission is already granted.")
+        } else {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun openAppPermissionSettings() {
+        runCatching {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }.onFailure { show("Open Android Settings → Apps → PAWNY X NETWORK → Permissions.") }
+    }
+
+    private fun openBatterySettings() {
+        runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            .onFailure { show("Open Android Settings → Apps → PAWNY X NETWORK → Battery. Keep system battery protection enabled unless background monitoring is being interrupted.") }
+    }
+
+    private fun runNetworkOptimizer() = worker.execute {
+        show("Checking network quality and current data conditions…")
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = cm.activeNetwork?.let { runCatching { cm.getNetworkCapabilities(it) }.getOrNull() }
+        val metered = runCatching { cm.isActiveNetworkMetered }.getOrDefault(true)
+        val validated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        val downstream = caps?.linkDownstreamBandwidthKbps
+        val probe = runCatching { NetworkProbe.run("1.1.1.1", 443, 4, 2200) }.getOrNull()
+        val plan = NetworkOptimizer.evaluate(metered, validated, downstream, probe)
+        val detail = buildString {
+            append("NETWORK BOOSTER & OPTIMIZER\n")
+            append("Profile: ").append(plan.profile).append("\n")
+            append("Network: ").append(if (validated) "Validated" else "Not validated").append(" • ")
+                .append(if (metered) "Metered" else "Unmetered / unknown").append("\n")
+            append("Estimated downstream: ").append(downstream?.takeIf { it > 0 }?.let { "$it Kbps" } ?: "Unavailable").append("\n")
+            append("TCP reachability: ").append(probe?.averageMs?.let { "$it ms average" } ?: "Unavailable").append("\n\n")
+            plan.actions.forEachIndexed { index, action -> append(index + 1).append(". ").append(action).append("\n") }
+            append("\nOnly PAWNY browser settings are changed. No signal, carrier route or other-app bandwidth controls are claimed.")
+        }
+        runOnUiThread {
+            AlertDialog.Builder(this)
+                .setTitle("PAWNY NETWORK OPTIMIZER")
+                .setMessage(detail)
+                .setPositiveButton("Apply to Nexus Browser") { _, _ ->
+                    getSharedPreferences("nexus_settings", MODE_PRIVATE).edit()
+                        .putBoolean("auto_optimizer", true)
+                        .putBoolean("images_enabled", plan.loadImages)
+                        .putBoolean("ad_blocking_enabled", true)
+                        .apply()
+                    show("Nexus optimization applied. Cache-first mode will adapt automatically to metered, unvalidated or estimated slow links. Open Smart Browse to use it.")
+                }
+                .setNeutralButton("Open Smart Browse") { _, _ ->
+                    getSharedPreferences("nexus_settings", MODE_PRIVATE).edit()
+                        .putBoolean("auto_optimizer", true)
+                        .putBoolean("images_enabled", plan.loadImages)
+                        .putBoolean("ad_blocking_enabled", true)
+                        .apply()
+                    startActivity(Intent(this, NexusBrowserActivity::class.java))
+                }
+                .setNegativeButton("Not now", null)
+                .show()
+        }
     }
 
     private fun showThemePicker() {

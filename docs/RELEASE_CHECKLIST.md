@@ -1,10 +1,10 @@
-# PAWNY X NETWORK 2.6.0 release checklist
+# PAWNY X NETWORK 2.7.0 release checklist
 
 ## Automated CI
 - [ ] Unit tests pass.
 - [ ] Debug APK assembles and verifies.
 - [ ] Signed release APK assembles using the existing user-owned keystore.
-- [ ] Both APKs report application ID `com.pawny.network`, version code `210`, version name `2.6.0`.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `212`, version name `2.7.0`.
 - [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
 - [ ] SHA-256 checksums are generated and published for both APKs.
 - [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
@@ -43,3 +43,13 @@
 - TCP/UDP DNS response failures are diagnostics, not pure packet loss.
 - TrafficStats sample is observed traffic, not maximum throughput.
 - VPN transport detection does not prove handshake or DNS/IP leak protection.
+
+
+## 2.7.0 permission and optimizer acceptance
+- [ ] Notification runtime prompt appears on Android 13+ and the app Settings shortcut works after denial.
+- [ ] Optional READ_PHONE_STATE prompt appears only when SIM/carrier details are requested.
+- [ ] DND special access opens Android's Notification Policy screen; no silent DND change.
+- [ ] Battery settings shortcut opens the system battery-optimization page; no automatic exemption request.
+- [ ] Network Booster selects data-saver/cache-first on metered or unvalidated networks and balanced mode on healthy unmetered links.
+- [ ] Applying the optimizer changes Nexus Browser only; verify image loading and cache mode on Wi-Fi and mobile data.
+- [ ] Denied permissions do not crash the app or block unrelated features.

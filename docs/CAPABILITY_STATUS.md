@@ -1,4 +1,4 @@
-# PAWNY X NETWORK — Capability status (2.6.0)
+# PAWNY X NETWORK — Capability status (2.7.0)
 
 This document separates implemented source behaviour from limits and real-device release gates.
 
@@ -45,3 +45,10 @@ This document separates implemented source behaviour from limits and real-device
 
 ## Release gate
 Require green CI, a verified signed release APK, a same-key in-place update test, and installation on target Android 11 hardware. Validate VPN handshake and traffic, profile migration, network handover, process death/reboot, DND restoration, WebView archive recovery, storage limits, permissions, battery use and failure recovery on device.
+
+
+## 2.7.0 additions
+- Network Booster & Optimizer computes a profile from Android's metered/validated state, estimated downstream bandwidth and PAWNY TCP reachability samples.
+- When the user applies the plan, Nexus Browser adapts image loading and cache-first behaviour; tracker filtering remains best-effort and browser-scoped.
+- Permission Center exposes notification permission (Android 13+), optional SIM/carrier details, DND special access, battery settings and the app permission page. Permissions are requested only when the related feature is used.
+- No location permission, all-files access, broad storage permission, accessibility service or device-admin permission is requested.
