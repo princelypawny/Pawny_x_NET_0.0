@@ -222,7 +222,8 @@ class UniversalMediaDownloaderActivity : Activity() {
             else -> { request.addOption("-f", "bestvideo+bestaudio/best"); request.addOption("--merge-output-format", "mp4") }
         }
         cancelled.set(false)
-        activeProcessId = "pawny-${System.currentTimeMillis()}"
+        val processId = "pawny-${System.currentTimeMillis()}"
+        activeProcessId = processId
         setBusy(true)
         details.text = "Queued • preparing media download…"
         worker.execute {
@@ -233,7 +234,7 @@ class UniversalMediaDownloaderActivity : Activity() {
                         progress.progress = percent.toInt().coerceIn(0, 100)
                         details.text = "DOWNLOADING • ${percent.toInt().coerceIn(0, 100)}%\nETA: ${eta.coerceAtLeast(0)} sec\nSource: ${Uri.parse(url).host}"
                     }
-                }, activeProcessId)
+                }, processId)
                 val created = outputDir.listFiles()?.filter { it.isFile && it.absolutePath !in before }?.sortedByDescending { it.lastModified() }.orEmpty()
                 val published = created.mapNotNull { publishToDownloads(it) }
                 val names = if (published.isEmpty()) created.map { it.name } else published
