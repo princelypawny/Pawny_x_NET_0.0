@@ -11,6 +11,8 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Bundle
+import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import android.graphics.Color
 import android.graphics.Typeface
@@ -34,7 +36,16 @@ import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
     private val worker = Executors.newSingleThreadExecutor()
+    private val historyHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val historyRecorder = object : Runnable {
+        override fun run() {
+            if (isFinishing || isDestroyed) return
+            worker.execute { recordNetworkHistory() }
+            historyHandler.postDelayed(this, NetworkHistoryPolicy.MIN_INTERVAL_MS)
+        }
+    }
     private lateinit var status: TextView
+    private lateinit var permissionsStatus: TextView
     private lateinit var vpnStatus: TextView
     private lateinit var vault: ProfileVault
     private lateinit var engine: WireGuardEngine
@@ -42,13 +53,21 @@ class MainActivity : ComponentActivity() {
     private lateinit var vpnToggle: Switch
     private var syncingVpnToggle = false
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    // Original PAWNY cyber-anime palette: midnight ink, electric violet and ion cyan.
-    private val bg = Color.rgb(7,9,20)
-    private val panel = Color.rgb(20,23,43)
-    private val accent = Color.rgb(157,112,255)
-    private val white = Color.rgb(245,246,255)
-    private val muted = Color.rgb(157,166,194)
-    private val good = Color.rgb(75,224,207)
+    private val themeMode: String
+        get() = getSharedPreferences("pawny_appearance", MODE_PRIVATE).getString("theme", "dark") ?: "dark"
+    private val lightTheme: Boolean
+        get() = when (themeMode) {
+            "light" -> true
+            "system" -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES
+            else -> false
+        }
+    private val bg: Int get() = if (lightTheme) Color.rgb(244,247,253) else Color.rgb(7,9,20)
+    private val panel: Int get() = if (lightTheme) Color.rgb(255,255,255) else Color.rgb(20,23,43)
+    private val accent: Int get() = if (lightTheme) Color.rgb(104,65,190) else Color.rgb(157,112,255)
+    private val white: Int get() = if (lightTheme) Color.rgb(27,31,48) else Color.rgb(245,246,255)
+    private val muted: Int get() = if (lightTheme) Color.rgb(91,99,119) else Color.rgb(157,166,194)
+    private val good: Int get() = if (lightTheme) Color.rgb(20,139,128) else Color.rgb(75,224,207)
+    private var backdrop: PawnyBackdropView? = null
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) importProfile(uri)
@@ -60,13 +79,21 @@ class MainActivity : ComponentActivity() {
         }
     }
     private val phonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (::permissionsStatus.isInitialized) permissionsStatus.text = permissionSummary()
         show(NetworkMonitor.report(this))
+    }
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        if (::permissionsStatus.isInitialized) permissionsStatus.text = permissionSummary()
+        show(if (it) "Notification permission granted." else "Notifications remain disabled. You can enable them in Android Settings.")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = bg
         window.navigationBarColor = bg
+        window.decorView.systemUiVisibility = if (lightTheme) {
+            android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        } else 0
         vault = ProfileVault(filesDir)
         engine = WireGuardEngine(this)
         gaming = GamingModeController(this)
@@ -74,7 +101,7 @@ class MainActivity : ComponentActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(18), dp(20), dp(30))
-            setBackgroundColor(bg)
+            setBackgroundColor(Color.TRANSPARENT)
         }
         // Android 15 enforces edge-to-edge for targetSdk 35. Apply system-bar and
         // display-cutout insets so the header and bottom content remain reachable.
@@ -88,36 +115,76 @@ class MainActivity : ComponentActivity() {
         }
 
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(TextView(this).apply {
-            text = "♟"; textSize = 31f; gravity = Gravity.CENTER; setTextColor(bg)
-            background = shape(accent,18); layoutParams = LinearLayout.LayoutParams(dp(58),dp(58))
-        })
+        header.addView(android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.ic_pawny_mark)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            contentDescription = "PAWNY crowned pawn emblem"
+            background = shape(panel,18)
+            setPadding(dp(3),dp(3),dp(3),dp(3))
+        }, LinearLayout.LayoutParams(dp(58),dp(58)))
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14),0,0,0) }
         brand.addView(txt("PAWNY X NETWORK",21f,white,true))
         brand.addView(txt("NETWORK INTELLIGENCE  •  THINK AHEAD. MOVE DIFFERENT.",10f,muted,true))
-        header.addView(brand)
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(btn("THEME", panel) { showThemePicker() }, LinearLayout.LayoutParams(-2, dp(42)))
         root.addView(header, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(18) })
 
+        val homeGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val boostGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
+        val nexusGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
+        val securityGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
+
         // Original animated cyber-pawn artwork gives the dashboard a distinct PAWNY identity.
-        val hero = card(root).apply { gravity = Gravity.CENTER_HORIZONTAL }
-        hero.addView(NexusCoreView(this), LinearLayout.LayoutParams(dp(174), dp(174)).apply {
+        val hero = card(homeGroup).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        val coreView = NexusCoreView(this)
+        val visualsPrefs = getSharedPreferences("pawny_visuals", MODE_PRIVATE)
+        coreView.setMotionEnabled(visualsPrefs.getBoolean("motion_enabled", true))
+        hero.addView(coreView, LinearLayout.LayoutParams(dp(228), dp(228)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
             bottomMargin = dp(4)
         })
+        lateinit var motionButton: Button
+        motionButton = btn(if (visualsPrefs.getBoolean("motion_enabled", true)) "MOTION: ON" else "MOTION: OFF", panel) {
+            val enabled = !visualsPrefs.getBoolean("motion_enabled", true)
+            visualsPrefs.edit().putBoolean("motion_enabled", enabled).apply()
+            coreView.setMotionEnabled(enabled)
+            backdrop?.setMotionEnabled(enabled)
+            motionButton.text = if (enabled) "MOTION: ON" else "MOTION: OFF"
+        }
+        hero.addView(motionButton)
         hero.addView(txt("A PAWN CAN BE ANYTHING.",17f,white,true).apply { gravity = Gravity.CENTER })
         hero.addView(txt("THE BOARD IS YOURS. MAKE EVERY MOVE COUNT.",9f,muted,true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(5), 0, dp(2))
         })
 
-        val dashboard = card(root)
+        val dashboard = card(homeGroup)
         dashboard.addView(txt("NETWORK STATUS",11f,accent,true))
         status = txt("Checking your connection…",14f,white,false).apply { setPadding(0,dp(10),0,dp(10)) }
         dashboard.addView(status)
         dashboard.addView(btn("Refresh status",accent) { refreshDashboard() })
         dashboard.addView(btn("Measure upload / download (5 sec)",panel) { measureThroughput() })
+        dashboard.addView(btn("Network history",panel) { showNetworkHistory() })
 
-        val vpn = card(root)
+        val permissions = card(securityGroup)
+        permissions.addView(section("ANDROID PERMISSIONS","You stay in control • grant only what you use"))
+        permissionsStatus = txt(permissionSummary(),12f,muted,false).apply { setPadding(0,dp(5),0,dp(8)) }
+        permissions.addView(permissionsStatus)
+        permissions.addView(btn("Allow notifications",accent) { requestNotificationPermission() })
+        permissions.addView(btn("Allow SIM and carrier details",panel) {
+            if (ContextCompat.checkSelfPermission(this,Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED)
+                show("SIM and carrier permission is already granted.\n\n" + NetworkMonitor.report(this))
+            else phonePermission.launch(Manifest.permission.READ_PHONE_STATE)
+        })
+        permissions.addView(btn("Allow Gaming Do Not Disturb",panel) {
+            if (gaming.hasNotificationPolicyAccess()) show("Notification Policy access is already granted.")
+            else runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                .onFailure { openAppPermissionSettings() }
+        })
+        permissions.addView(btn("Battery optimization settings",panel) { openBatterySettings() })
+        permissions.addView(btn("Open all PAWNY permissions in Settings",panel) { openAppPermissionSettings() })
+
+        val vpn = card(securityGroup)
         vpn.addView(section("SECURE CONNECTION","WireGuard is built into PAWNY"))
         vpn.addView(btn("Free Nigeria server directory",accent) { showNigeriaProviders() })
         vpnStatus = txt("No profile imported",13f,muted,false)
@@ -159,7 +226,10 @@ class MainActivity : ComponentActivity() {
             bottomMargin = dp(8)
         })
 
-        val game = card(root)
+        vpn.addView(btn("Check active VPN egress",panel) { checkVpnEgress() })
+        vpn.addView(btn("Reconnect PAWNY WireGuard",panel) { reconnectWireGuard() })
+
+        val game = card(boostGroup)
         game.addView(section("GAMING MODE","Session controls for your game"))
         game.addView(txt("No signal boost or lower-ping guarantee is claimed.",12f,muted,false))
         game.addView(btn("Choose game",accent) { selectGame() })
@@ -195,23 +265,26 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        val intelligence = card(root)
+        val intelligence = card(boostGroup)
         intelligence.addView(section("NEXUS INTELLIGENCE","Adaptive guidance from measured connection quality"))
         intelligence.addView(txt("PAWNY reads TCP and UDP DNS response diagnostics. Autopilot automatically adapts Nexus Smart Browse caching when the connection is metered or unvalidated. It does not change carrier routing, boost signal or throttle other apps.",12f,muted,false))
+        intelligence.addView(btn("Run Network Booster & Optimizer",accent) { runNetworkOptimizer() })
+        intelligence.addView(btn("Open Android Data Saver settings",panel) { openDataSaverSettings() })
+        intelligence.addView(txt("The booster optimizes PAWNY's own browser data use, cache behaviour and tracker filtering using live network conditions. It cannot amplify radio signal, bypass carrier limits or speed up unrelated apps.",10f,muted,false))
         intelligence.addView(btn("Run Network Autopilot",accent) { showPolicy(NetworkIntent.AUTO) })
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         modes.addView(btn("Game Mode",panel) { showPolicy(NetworkIntent.GAME) }, LinearLayout.LayoutParams(0,dp(48),1f))
-        modes.addView(btn("Stream Mode",panel) { showPolicy(NetworkIntent.STREAM) }, LinearLayout.LayoutParams(0,dp(48),1f).apply { leftMargin=dp(8) })
+        modes.addView(btn("Stream Mode",panel) { runStreamDiagnostics() }, LinearLayout.LayoutParams(0,dp(48),1f).apply { leftMargin=dp(8) })
         intelligence.addView(modes)
 
-        val smart = card(root)
+        val smart = card(nexusGroup)
         smart.addView(section("SMART BROWSE  •  NEXUS CACHE","Browse and keep selected pages for offline reading"))
         smart.addView(btn("Open Smart Browse",accent) { startActivity(Intent(this,NexusBrowserActivity::class.java)) })
         smart.addView(btn("Data Saver policy",panel) { showPolicy(NetworkIntent.DATA_SAVER) })
         smart.addView(btn("Open VPN Super",panel) { openVpnSuper() })
         smart.addView(txt("VPN Super remains a separate app. Android allows one active VpnService tunnel at a time; PAWNY can detect VPN transport but cannot read its private Mbps display or control it without an official integration.",10f,muted,false))
 
-        val tools = card(root)
+        val tools = card(boostGroup)
         tools.addView(section("NETWORK TOOLS","Diagnostics and device information"))
         tools.addView(btn("DNS resolution test",accent) {
             worker.execute {
@@ -247,13 +320,157 @@ class MainActivity : ComponentActivity() {
                 }, { "Unable to read counters: " + it.message }))
             }
         })
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.4.1\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(homeGroup)
+        root.addView(boostGroup)
+        root.addView(nexusGroup)
+        root.addView(securityGroup)
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.8.0\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
-        setContentView(ScrollView(this).apply { isFillViewport = true; setBackgroundColor(bg); addView(root) })
+        val pageScroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(Color.TRANSPARENT)
+            addView(root)
+        }
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.TRANSPARENT)
+        }
+        shell.addView(pageScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val navigation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            setBackgroundColor(panel)
+        }
+        fun navItem(label: String, selectedGroup: LinearLayout) {
+            navigation.addView(btn(label, accent) {
+                listOf(homeGroup, boostGroup, nexusGroup, securityGroup).forEach { group ->
+                    group.visibility = if (group === selectedGroup) android.view.View.VISIBLE else android.view.View.GONE
+                }
+                pageScroll.smoothScrollTo(0, 0)
+            }, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
+                leftMargin = dp(3)
+                rightMargin = dp(3)
+            })
+        }
+        navItem("HOME", homeGroup)
+        navItem("BOOST", boostGroup)
+        navItem("NEXUS", nexusGroup)
+        navItem("SECURITY", securityGroup)
+        shell.addView(navigation, LinearLayout.LayoutParams(-1, -2))
+        val scene = android.widget.FrameLayout(this)
+        val animatedBackdrop = PawnyBackdropView(this)
+        backdrop = animatedBackdrop
+        animatedBackdrop.setMotionEnabled(getSharedPreferences("pawny_visuals", MODE_PRIVATE).getBoolean("motion_enabled", true))
+        scene.addView(animatedBackdrop, android.widget.FrameLayout.LayoutParams(-1, -1))
+        scene.addView(shell, android.widget.FrameLayout.LayoutParams(-1, -1))
+        setContentView(scene)
         ViewCompat.requestApplyInsets(root)
         gaming.restoreScreenFlag(this)
         refreshDashboard()
+    }
+
+
+
+    private fun openDataSaverSettings() {
+        runCatching { startActivity(Intent("android.settings.DATA_SAVER_SETTINGS")) }
+            .onFailure {
+                runCatching { startActivity(Intent(Settings.ACTION_DATA_USAGE_SETTINGS)) }
+                    .onFailure { show("Open Android Settings → Network & Internet → Data Saver. Availability depends on your device software.") }
+            }
+    }
+
+    private fun permissionSummary(): String {
+        val notifications = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val phone = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
+        val dnd = runCatching { gaming.hasNotificationPolicyAccess() }.getOrDefault(false)
+        val batteryExempt = runCatching {
+            (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
+        }.getOrDefault(false)
+        return "Notifications: ${if (notifications) "Allowed" else "Not allowed"}  •  SIM details: ${if (phone) "Allowed" else "Optional"}\n" +
+            "Gaming DND: ${if (dnd) "Allowed" else "Not allowed"}  •  Battery optimization exemption: ${if (batteryExempt) "Granted" else "System managed"}"
+    }
+
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33) {
+            show("This Android version does not require a runtime notification permission.")
+        } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            show("Notification permission is already granted.")
+        } else {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun openAppPermissionSettings() {
+        runCatching {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        }.onFailure { show("Open Android Settings → Apps → PAWNY X NETWORK → Permissions.") }
+    }
+
+    private fun openBatterySettings() {
+        runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            .onFailure { show("Open Android Settings → Apps → PAWNY X NETWORK → Battery. Keep system battery protection enabled unless background monitoring is being interrupted.") }
+    }
+
+    private fun runNetworkOptimizer() = worker.execute {
+        show("Checking network quality and current data conditions…")
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = cm.activeNetwork?.let { runCatching { cm.getNetworkCapabilities(it) }.getOrNull() }
+        val metered = runCatching { cm.isActiveNetworkMetered }.getOrDefault(true)
+        val validated = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        val downstream = caps?.linkDownstreamBandwidthKbps
+        val probe = runCatching { NetworkProbe.run("1.1.1.1", 443, 4, 2200) }.getOrNull()
+        val plan = NetworkOptimizer.evaluate(metered, validated, downstream, probe)
+        val detail = buildString {
+            append("NETWORK BOOSTER & OPTIMIZER\n")
+            append("Profile: ").append(plan.profile).append("\n")
+            append("Network: ").append(if (validated) "Validated" else "Not validated").append(" • ")
+                .append(if (metered) "Metered" else "Unmetered / unknown").append("\n")
+            append("Estimated downstream: ").append(downstream?.takeIf { it > 0 }?.let { "$it Kbps" } ?: "Unavailable").append("\n")
+            append("TCP reachability: ").append(probe?.averageMs?.let { "$it ms average" } ?: "Unavailable").append("\n\n")
+            plan.actions.forEachIndexed { index, action -> append(index + 1).append(". ").append(action).append("\n") }
+            append("\nOnly PAWNY browser settings are changed. No signal, carrier route or other-app bandwidth controls are claimed.")
+        }
+        runOnUiThread {
+            AlertDialog.Builder(this)
+                .setTitle("PAWNY NETWORK OPTIMIZER")
+                .setMessage(detail)
+                .setPositiveButton("Apply to Nexus Browser") { _, _ ->
+                    getSharedPreferences("nexus_settings", MODE_PRIVATE).edit()
+                        .putBoolean("auto_optimizer", true)
+                        .putBoolean("images_enabled", plan.loadImages)
+                        .putBoolean("ad_blocking_enabled", true)
+                        .apply()
+                    show("Nexus optimization applied. Cache-first mode will adapt automatically to metered, unvalidated or estimated slow links. Open Smart Browse to use it.")
+                }
+                .setNeutralButton("Open Smart Browse") { _, _ ->
+                    getSharedPreferences("nexus_settings", MODE_PRIVATE).edit()
+                        .putBoolean("auto_optimizer", true)
+                        .putBoolean("images_enabled", plan.loadImages)
+                        .putBoolean("ad_blocking_enabled", true)
+                        .apply()
+                    startActivity(Intent(this, NexusBrowserActivity::class.java))
+                }
+                .setNegativeButton("Not now", null)
+                .show()
+        }
+    }
+
+    private fun showThemePicker() {
+        val labels = arrayOf("System default", "Light", "Dark")
+        val values = arrayOf("system", "light", "dark")
+        val selected = values.indexOf(themeMode).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("PAWNY APPEARANCE")
+            .setSingleChoiceItems(labels, selected) { dialog, which ->
+                getSharedPreferences("pawny_appearance", MODE_PRIVATE).edit().putString("theme", values[which]).apply()
+                dialog.dismiss()
+                recreate()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun importProfile(uri: Uri) {
@@ -399,10 +616,11 @@ class MainActivity : ComponentActivity() {
     private fun shape(color:Int,radius:Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun glassShape() = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
-        intArrayOf(0xEE30204F.toInt(), 0xE610172C.toInt(), 0xE9231A40.toInt())
+        if (lightTheme) intArrayOf(0xF7FFFFFF.toInt(), 0xF2F0F3FB.toInt(), 0xF8EAF0FC.toInt())
+        else intArrayOf(0xEE30204F.toInt(), 0xE610172C.toInt(), 0xE9231A40.toInt())
     ).apply {
         cornerRadius = dp(24).toFloat()
-        setStroke(dp(1), 0x8865E8E0.toInt())
+        setStroke(dp(1), if (lightTheme) 0x554F5A78 else 0x8865E8E0.toInt())
     }
     private fun txt(s:String,size:Float,color:Int,bold:Boolean) = TextView(this).apply {
         text=s; textSize=size; setTextColor(color); includeFontPadding=true
@@ -427,15 +645,28 @@ class MainActivity : ComponentActivity() {
     }
     private fun btn(s:String,color:Int,action:()->Unit) = Button(this).apply {
         text=s; textSize=12f; isAllCaps=false; typeface=Typeface.DEFAULT_BOLD
-        setTextColor(if(color==accent || color==good || color==Color.rgb(255,184,108)) bg else white)
+        val warning = color == Color.rgb(255,184,108)
+        val textColor = when {
+            warning -> Color.rgb(48,32,12)
+            color == accent -> if (lightTheme) Color.WHITE else bg
+            color == good -> if (lightTheme) Color.WHITE else bg
+            else -> white
+        }
+        setTextColor(textColor)
         background=GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            if (color==accent) intArrayOf(0xFFB18AFF.toInt(),0xFF8051E8.toInt())
-            else if (color==good) intArrayOf(0xFF80F1E5.toInt(),0xFF36BDAF.toInt())
-            else intArrayOf(0xFF392957.toInt(),0xFF211B38.toInt())
+            when {
+                color == accent && lightTheme -> intArrayOf(0xFF8058CE.toInt(),0xFF5D3CB5.toInt())
+                color == accent -> intArrayOf(0xFFB18AFF.toInt(),0xFF8051E8.toInt())
+                color == good && lightTheme -> intArrayOf(0xFF168F85.toInt(),0xFF08766E.toInt())
+                color == good -> intArrayOf(0xFF80F1E5.toInt(),0xFF36BDAF.toInt())
+                warning -> intArrayOf(0xFFFFD49B.toInt(),0xFFFFB86C.toInt())
+                lightTheme -> intArrayOf(0xFFE8EDF7.toInt(),0xFFD8E0F0.toInt())
+                else -> intArrayOf(0xFF392957.toInt(),0xFF211B38.toInt())
+            }
         ).apply {
             cornerRadius=dp(14).toFloat()
-            setStroke(dp(1),if(color==panel) 0x665F6688 else 0x557FFFFF)
+            setStroke(dp(1),if(lightTheme) 0x554F5A78 else 0x557FFFFF)
         }
         minHeight=dp(46); stateListAnimator=null; elevation=dp(2).toFloat()
         layoutParams=LinearLayout.LayoutParams(-1,dp(48)).apply { bottomMargin=dp(8) }
@@ -475,6 +706,53 @@ class MainActivity : ComponentActivity() {
         vpnToggle.isChecked = checked
         syncingVpnToggle = false
     }
+
+    private fun checkVpnEgress() = worker.execute {
+        show("Checking current default-route HTTPS egress. The public IP is displayed only and is not saved.")
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+        val vpnTransport = caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        val result = runCatching {
+            val connection = java.net.URL("https://api.ipify.org").openConnection() as javax.net.ssl.HttpsURLConnection
+            connection.connectTimeout = 6000
+            connection.readTimeout = 6000
+            connection.requestMethod = "GET"
+            connection.useCaches = false
+            try {
+                val ip = connection.inputStream.bufferedReader().use { it.readText().trim() }
+                require(Regex("^[0-9a-fA-F:.]{3,45}$").matches(ip)) { "Unexpected public-IP response" }
+                ip
+            } finally { connection.disconnect() }
+        }
+        show(result.fold(
+            { ip -> "VPN EGRESS CHECK\nAndroid VPN transport: " + (if (vpnTransport) "detected" else "not detected") +
+                "\nCurrent public egress IP: " + ip +
+                "\n\nThis confirms HTTPS egress through the device's current default route. It does not prove DNS or IPv6 leak protection, remote peer handshake age, or VPN ownership." },
+            { error -> "VPN egress check failed: " + (error.message ?: error.javaClass.simpleName) +
+                "\nCheck the connection and retry. No public IP was stored." }
+        ))
+    }
+
+    private fun reconnectWireGuard() = worker.execute {
+        val consent = VpnService.prepare(this)
+        if (consent != null) {
+            show("Android VPN permission is not active. Turn on PAWNY WireGuard first and approve Android's VPN prompt.")
+            return@execute
+        }
+        val result = runCatching {
+            check(vault.exists()) { "Import a WireGuard profile first." }
+            check(engine.state() == Tunnel.State.UP) { "PAWNY WireGuard is not currently active. Connect it before using reconnect." }
+            engine.disconnect()
+            Thread.sleep(500L)
+            engine.connect(vault.read())
+            check(engine.state() == Tunnel.State.UP) { "WireGuard backend did not return to UP state." }
+            "PAWNY WireGuard reconnect command completed. Now run the VPN egress check; interface UP alone is not proof of peer health."
+        }
+        show(result.getOrElse { "Reconnect failed: " + (it.message ?: it.javaClass.simpleName) })
+        setVpnToggle(result.isSuccess)
+        showVpnState()
+    }
+
     private fun showVpnState() = runOnUiThread {
         vpnStatus.text = runCatching {
             if (vault.exists()) "SELECTED  •  ${vault.selectedName()}  •  ${vault.names().size} saved profile(s)  •  encrypted locally"
@@ -482,6 +760,7 @@ class MainActivity : ComponentActivity() {
         }.getOrElse { "PROFILE VAULT ERROR  •  ${it.message ?: it.javaClass.simpleName}" }
     }
     private fun refreshDashboard() = worker.execute {
+        recordNetworkHistory()
         val state=runCatching { engine.state().name }.getOrDefault("UNKNOWN")
         setVpnToggle(state == Tunnel.State.UP.name)
         val profileSummary = runCatching {
@@ -489,7 +768,7 @@ class MainActivity : ComponentActivity() {
         }.getOrElse { "Vault unavailable: ${it.message ?: it.javaClass.simpleName}" }
         val dashboard = buildString {
             append("CONNECTION HEALTH")
-            append("\nVPN SERVICE      ").append(state)
+            append("\nPAWNY WIREGUARD  ").append(state)
             append("\nACTIVE PROFILE   ").append(profileSummary)
             append("\nGAMING MODE      ").append(if (gaming.isActive) "ON" else "OFF")
             append("\nSELECTED GAME    ").append(gaming.selectedLabel ?: "Not selected")
@@ -524,10 +803,90 @@ class MainActivity : ComponentActivity() {
         show("LIVE DEVICE TRAFFIC • 5 SECOND SAMPLE\n\nDownload: ${rate(down)}\nUpload: ${rate(up)}\n\nThese are measured device-wide traffic rates during the sample, not maximum line speed or a carrier speed test.")
     }
 
+
+    private fun recordNetworkHistory() {
+        val store = getSharedPreferences("pawny_network_history", MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val last = store.getLong("last_saved_at", 0L)
+        if (!NetworkHistoryPolicy.shouldRecord(now, last)) return
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val active = cm.activeNetwork
+        val caps = active?.let { runCatching { cm.getNetworkCapabilities(it) }.getOrNull() }
+        val transport = when {
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> "Wi-Fi"
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true -> "Mobile"
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true -> "VPN"
+            active == null -> "Offline"
+            else -> "Other"
+        }
+        val all = runCatching { org.json.JSONArray(store.getString("entries", "[]") ?: "[]") }
+            .getOrDefault(org.json.JSONArray())
+        all.put(org.json.JSONObject().put("at", now).put("transport", transport)
+            .put("validated", caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true)
+            .put("metered", runCatching { cm.isActiveNetworkMetered }.getOrDefault(true))
+            .put("downKbps", caps?.linkDownstreamBandwidthKbps ?: 0))
+        val bounded = org.json.JSONArray()
+        val first = (all.length() - NetworkHistoryPolicy.MAX_ENTRIES).coerceAtLeast(0)
+        for (i in first until all.length()) bounded.put(all.getJSONObject(i))
+        store.edit().putLong("last_saved_at", now).putString("entries", bounded.toString()).apply()
+    }
+
+    private fun showNetworkHistory() {
+        val all = runCatching {
+            org.json.JSONArray(getSharedPreferences("pawny_network_history", MODE_PRIVATE).getString("entries", "[]") ?: "[]")
+        }.getOrDefault(org.json.JSONArray())
+        if (all.length() == 0) {
+            show("NETWORK HISTORY\nNo snapshots yet. Keep the dashboard active to collect a lightweight snapshot about once per minute.")
+            return
+        }
+        val report = buildString {
+            append("NETWORK HISTORY • LAST ").append(all.length()).append(" SNAPSHOTS\n")
+            append("Local observations, not carrier billing records.\n\n")
+            for (i in all.length() - 1 downTo 0) {
+                val item = all.optJSONObject(i) ?: continue
+                val stamp = java.text.SimpleDateFormat("dd MMM HH:mm", java.util.Locale.getDefault())
+                    .format(java.util.Date(item.optLong("at")))
+                append(stamp).append(" • ").append(item.optString("transport")).append(" • ")
+                append(if (item.optBoolean("validated")) "Internet OK" else "Unvalidated").append(" • ")
+                append(if (item.optBoolean("metered")) "Metered" else "Unmetered/unknown")
+                val rate = item.optInt("downKbps")
+                if (rate > 0) append(" • ~").append(rate).append(" Kbps estimate")
+                append("\n")
+            }
+        }
+        show(report)
+    }
+
+    private fun runStreamDiagnostics() = worker.execute {
+        show("STREAM MODE • checking connection stability. This does not inspect third-party player buffers.")
+        val rxBefore = android.net.TrafficStats.getTotalRxBytes()
+        val txBefore = android.net.TrafficStats.getTotalTxBytes()
+        val tcp = runCatching { NetworkProbe.run("1.1.1.1", 443, 4, 2200) }.getOrNull()
+        val dns = runCatching { UdpDnsProbe.run("1.1.1.1", 53, 4, 1500) }.getOrNull()
+        Thread.sleep(4_000L)
+        val rxAfter = android.net.TrafficStats.getTotalRxBytes()
+        val txAfter = android.net.TrafficStats.getTotalTxBytes()
+        val report = buildString {
+            append("STREAM MODE • CONNECTION DIAGNOSTICS\n\n")
+            append(tcp?.asText() ?: "TCP reachability unavailable").append("\n\n")
+            append(dns?.asText() ?: "UDP DNS response test unavailable").append("\n\n")
+            if (rxBefore >= 0L && txBefore >= 0L && rxAfter >= rxBefore && txAfter >= txBefore) {
+                append("Observed device traffic during 4 seconds: RX ")
+                    .append(AppTrafficMonitor.formatBytes(rxAfter - rxBefore))
+                    .append(" • TX ").append(AppTrafficMonitor.formatBytes(txAfter - txBefore))
+            } else append("Observed device traffic counters unavailable.")
+            append("\n\nThis is a connection diagnostic, not a streaming-app buffer measurement or pure packet-loss test.")
+        }
+        show(report)
+    }
+
     private fun show(message:String) = runOnUiThread { status.text=message }
 
     override fun onStart() {
         super.onStart()
+        historyHandler.removeCallbacks(historyRecorder)
+        historyHandler.post(historyRecorder)
+        backdrop?.setMotionEnabled(getSharedPreferences("pawny_visuals", MODE_PRIVATE).getBoolean("motion_enabled", true))
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         if (networkCallback == null) {
             val callback = object : ConnectivityManager.NetworkCallback() {
@@ -544,6 +903,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        historyHandler.removeCallbacks(historyRecorder)
+        backdrop?.setMotionEnabled(false)
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         networkCallback?.let { callback -> runCatching { cm.unregisterNetworkCallback(callback) } }
         networkCallback = null
@@ -553,7 +914,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (::gaming.isInitialized) gaming.restoreScreenFlag(this)
+        if (::permissionsStatus.isInitialized) permissionsStatus.text = permissionSummary()
         if (::engine.isInitialized) refreshDashboard()
     }
-    override fun onDestroy() { worker.shutdown(); super.onDestroy() }
+    override fun onDestroy() { historyHandler.removeCallbacks(historyRecorder); backdrop?.setMotionEnabled(false); worker.shutdown(); super.onDestroy() }
 }

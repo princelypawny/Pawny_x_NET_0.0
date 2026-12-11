@@ -12,12 +12,23 @@ object NetworkMonitor {
     fun report(context: Context): String {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val network = cm.activeNetwork
-        val caps = network?.let(cm::getNetworkCapabilities)
-        val vpn = caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        val caps = network?.let { runCatching { cm.getNetworkCapabilities(it) }.getOrNull() }
+
+        // activeNetwork may describe the app's effective default path or an underlying
+        // network depending on VPN configuration. Inspect all visible networks as well.
+        val vpnNetworks = runCatching {
+            cm.allNetworks.count { candidate ->
+                runCatching {
+                    cm.getNetworkCapabilities(candidate)
+                        ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+                }.getOrDefault(false)
+            }
+        }.getOrDefault(0)
+        val vpn = caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true || vpnNetworks > 0
         val wifi = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
         val cellular = caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
         val transport = when {
-            vpn -> "VPN tunnel"
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true -> "VPN tunnel"
             wifi -> "Wi-Fi"
             cellular -> "Mobile data"
             network == null -> "Offline"
@@ -43,11 +54,15 @@ object NetworkMonitor {
                 else -> "Not confirmed"
             })
             append("\nMetered          ").append(if (metered) "Yes — data charges may apply" else "No / unknown")
-            append("\nVPN transport    ").append(if (vpn) "Active network is routed through a VPN" else "Not detected on active network")
+            append("\nVPN transport    ").append(
+                if (vpn) "DETECTED • ${vpnNetworks.coerceAtLeast(if (caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) 1 else 0)} visible VPN network(s)"
+                else "Not detected"
+            )
+            append("\nPAWNY tunnel     ").append("Reported separately by the WireGuard service")
             append("\n\nSIM INFORMATION")
             append("\nActive SIMs      ").append(sims?.size?.toString() ?: "Permission not granted")
             if (carrierNames.isNotEmpty()) append("\nCarriers         ").append(carrierNames.joinToString())
-            append("\n\nNotes: Android validation is not a speed test. VPN transport detection does not prove a peer handshake or absence of DNS/IP leaks.")
+            append("\n\nNotes: Android VPN transport detection does not identify the VPN app, prove a remote peer handshake, or confirm DNS/IP leak protection. PAWNY's own tunnel state is shown separately.")
         }
     }
 }
