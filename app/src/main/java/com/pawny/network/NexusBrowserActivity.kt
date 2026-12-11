@@ -634,8 +634,8 @@ class NexusBrowserActivity : Activity() {
                 }
             }
             if (duplicate) { note.text = "This file is already queued or downloading in Nexus."; return }
-            val guessed = URLUtil.guessFileName(url, contentDisposition, mimeType)
-                .replace(Regex("[^A-Za-z0-9._ -]"), "_").take(96).ifBlank { "pawny_download" }
+            val guessed = NexusDownloadStoragePolicy.filenameFor(url, contentDisposition, mimeType)
+                .replace(Regex("[^A-Za-z0-9._ -]"), "_").take(120).ifBlank { "download" }
             val filename = System.currentTimeMillis().toString() + "_" + guessed
             val mediaDirectory = NexusDownloadStoragePolicy.directoryFor(url, filename, mimeType)
             val publicRelativePath = "PAWNY X NETWORK/$filename"
@@ -713,10 +713,22 @@ class NexusBrowserActivity : Activity() {
                     DownloadManager.STATUS_SUCCESSFUL -> {
                         val uri = manager.getUriForDownloadedFile(row.id)
                         if (uri != null) {
-                            val mime = contentResolver.getType(uri) ?: "*/*"
-                            runCatching { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
-                                .onFailure { note.text = "Download complete. File is in the device Downloads folder." }
-                        } else note.text = "Download complete. File is in the device Downloads folder."
+                            val readable = runCatching {
+                                contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false
+                            }.getOrDefault(false)
+                            if (readable) {
+                                val mime = contentResolver.getType(uri)
+                                    ?: android.webkit.MimeTypeMap.getSingleton()
+                                        .getMimeTypeFromExtension(row.name.substringAfterLast('.', "").lowercase(Locale.US))
+                                    ?: "*/*"
+                                runCatching {
+                                    startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
+                                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                                }.onFailure { note.text = "The file exists in Downloads, but Android has no app available to open it. You can still share it from Downloads." }
+                            } else {
+                                note.text = "Android reported this download as complete, but its file is missing or unreadable. Remove the broken entry and download it again."
+                            }
+                        } else note.text = "The completed download no longer has a valid file URI. Download it again."
                     }
                     DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED ->
                         AlertDialog.Builder(this).setTitle("Cancel download?")
