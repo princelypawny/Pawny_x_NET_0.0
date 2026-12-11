@@ -19,7 +19,7 @@ import android.view.animation.LinearInterpolator
  */
 class PawnyBackdropView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val sceneArt: Bitmap? = BitmapFactory.decodeResource(resources, R.drawable.ic_pawny_crowned_pawn)
+    private val sceneArt: Bitmap? = BitmapFactory.decodeResource(resources, R.drawable.ic_pawny_icon_foreground)
     private var phase = 0f
     private var motionEnabled = true
     private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -34,7 +34,7 @@ class PawnyBackdropView(context: Context) : View(context) {
     }
 
     init {
-        contentDescription = "Subtle animated PAWNY purple liquid-glass ambience"
+        contentDescription = "Full-screen animated PAWNY crowned pawn defeating the king chess artwork with liquid-glass ambience"
         setLayerType(LAYER_TYPE_HARDWARE, null)
         isClickable = false
         isFocusable = false
@@ -51,12 +51,12 @@ class PawnyBackdropView(context: Context) : View(context) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (motionEnabled && windowVisibility == VISIBLE && !animator.isStarted) animator.start()
+        if (motionEnabled && animationsAllowed() && windowVisibility == VISIBLE && !animator.isStarted) animator.start()
     }
 
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
-        if (visibility == VISIBLE && motionEnabled) {
+        if (visibility == VISIBLE && motionEnabled && animationsAllowed()) {
             if (!animator.isStarted) animator.start()
         } else {
             animator.cancel()
@@ -68,6 +68,8 @@ class PawnyBackdropView(context: Context) : View(context) {
         super.onDetachedFromWindow()
     }
 
+
+    private fun animationsAllowed(): Boolean =\n        android.os.Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()\n
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()
