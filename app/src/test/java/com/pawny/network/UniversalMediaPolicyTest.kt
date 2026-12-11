@@ -13,6 +13,10 @@ class UniversalMediaPolicyTest {
         assertNull(UniversalMediaPolicy.normalizePublicUrl("https:///missing-host"))
     }
 
+    @Test fun acceptsTikTokShortLinksWithoutRewritingThem() {
+        assertEquals("https://vt.tiktok.com/ZSGYQfeTQ/", UniversalMediaPolicy.normalizePublicUrl("https://vt.tiktok.com/ZSGYQfeTQ/"))
+    }
+
     @Test fun rejectsCredentialEmbeddedUrls() {
         assertNull(UniversalMediaPolicy.normalizePublicUrl("https://user:pass@example.com/video"))
     }
