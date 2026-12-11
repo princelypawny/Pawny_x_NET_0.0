@@ -62,12 +62,12 @@ class MainActivity : ComponentActivity() {
             "system" -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES
             else -> false
         }
-    private val bg: Int get() = if (lightTheme) Color.rgb(244,247,253) else Color.rgb(7,9,20)
-    private val panel: Int get() = if (lightTheme) Color.rgb(255,255,255) else Color.rgb(20,23,43)
-    private val accent: Int get() = if (lightTheme) Color.rgb(104,65,190) else Color.rgb(157,112,255)
-    private val white: Int get() = if (lightTheme) Color.rgb(27,31,48) else Color.rgb(245,246,255)
-    private val muted: Int get() = if (lightTheme) Color.rgb(91,99,119) else Color.rgb(157,166,194)
-    private val good: Int get() = if (lightTheme) Color.rgb(20,139,128) else Color.rgb(75,224,207)
+    private val bg: Int get() = if (lightTheme) Color.rgb(242,240,250) else Color.rgb(7,5,13)
+    private val panel: Int get() = if (lightTheme) Color.rgb(255,255,255) else Color.rgb(24,16,39)
+    private val accent: Int get() = if (lightTheme) Color.rgb(105,64,190) else Color.rgb(166,116,255)
+    private val white: Int get() = if (lightTheme) Color.rgb(29,24,43) else Color.rgb(248,244,255)
+    private val muted: Int get() = if (lightTheme) Color.rgb(103,91,125) else Color.rgb(177,160,204)
+    private val good: Int get() = if (lightTheme) Color.rgb(27,143,126) else Color.rgb(91,216,190)
     private var backdrop: PawnyBackdropView? = null
 
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -125,7 +125,8 @@ class MainActivity : ComponentActivity() {
         }, LinearLayout.LayoutParams(dp(58),dp(58)))
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14),0,0,0) }
         brand.addView(txt("PAWNY X NETWORK",21f,white,true))
-        brand.addView(txt("NETWORK INTELLIGENCE  •  THINK AHEAD. MOVE DIFFERENT.",10f,muted,true))
+        brand.addView(txt("NETWORK INTELLIGENCE  /  THINK AHEAD. MOVE DIFFERENT.",9f,muted,true))
+        brand.addView(txt("LIQUID GLASS EDITION",8f,accent,true).apply { setPadding(0, dp(4), 0, 0) })
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(btn("THEME", panel) { showThemePicker() }, LinearLayout.LayoutParams(-2, dp(42)))
         root.addView(header, LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(18) })
@@ -135,7 +136,7 @@ class MainActivity : ComponentActivity() {
         val nexusGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
         val securityGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
 
-        // Original animated cyber-pawn artwork gives the dashboard a distinct PAWNY identity.
+        // Animated pawn-reflection artwork anchors the PAWNY identity.
         val hero = card(homeGroup).apply { gravity = Gravity.CENTER_HORIZONTAL }
         val coreView = NexusCoreView(this)
         val visualsPrefs = getSharedPreferences("pawny_visuals", MODE_PRIVATE)
@@ -153,8 +154,8 @@ class MainActivity : ComponentActivity() {
             motionButton.text = if (enabled) "MOTION: ON" else "MOTION: OFF"
         }
         hero.addView(motionButton)
-        hero.addView(txt("A PAWN CAN BE ANYTHING.",17f,white,true).apply { gravity = Gravity.CENTER })
-        hero.addView(txt("THE BOARD IS YOURS. MAKE EVERY MOVE COUNT.",9f,muted,true).apply {
+        hero.addView(txt("A PAWN CAN BECOME ANYTHING.",17f,white,true).apply { gravity = Gravity.CENTER })
+        hero.addView(txt("ONE PIECE. SIX POSSIBILITIES. YOUR MOVE.",9f,muted,true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(5), 0, dp(2))
         })
@@ -327,7 +328,7 @@ class MainActivity : ComponentActivity() {
         root.addView(boostGroup)
         root.addView(nexusGroup)
         root.addView(securityGroup)
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.9.0\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.9.2\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         val pageScroll = ScrollView(this).apply {
@@ -343,25 +344,57 @@ class MainActivity : ComponentActivity() {
         val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(8), dp(6), dp(8), dp(6))
-            setBackgroundColor(panel)
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+            background = glassShape()
+            elevation = dp(18).toFloat()
+        }
+        val navItems = mutableListOf<Pair<TextView, LinearLayout>>()
+        fun renderNavigation(selectedGroup: LinearLayout) {
+            navItems.forEach { (item, group) ->
+                val selected = group === selectedGroup
+                item.background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    if (selected) intArrayOf(0xFF8D5BEA.toInt(), 0xFF5B35A7.toInt())
+                    else if (lightTheme) intArrayOf(0x22FFFFFF.toInt(), 0x11D9D0F0.toInt())
+                    else intArrayOf(0x223E2A60.toInt(), 0x11150D22.toInt())
+                ).apply {
+                    cornerRadius = dp(17).toFloat()
+                    setStroke(dp(1), if (selected) 0x887F5ACB.toInt() else if (lightTheme) 0x224C3A70.toInt() else 0x334F3A72.toInt())
+                }
+                item.setTextColor(if (selected) Color.WHITE else muted)
+                item.alpha = if (selected) 1f else 0.82f
+            }
         }
         fun navItem(label: String, selectedGroup: LinearLayout) {
-            navigation.addView(btn(label, accent) {
-                listOf(homeGroup, boostGroup, nexusGroup, securityGroup).forEach { group ->
-                    group.visibility = if (group === selectedGroup) android.view.View.VISIBLE else android.view.View.GONE
+            val item = TextView(this).apply {
+                text = label
+                textSize = 10f
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding(dp(2), dp(5), dp(2), dp(5))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    listOf(homeGroup, boostGroup, nexusGroup, securityGroup).forEach { group ->
+                        group.visibility = if (group === selectedGroup) android.view.View.VISIBLE else android.view.View.GONE
+                    }
+                    renderNavigation(selectedGroup)
+                    pageScroll.smoothScrollTo(0, 0)
                 }
-                pageScroll.smoothScrollTo(0, 0)
-            }, LinearLayout.LayoutParams(0, dp(46), 1f).apply {
-                leftMargin = dp(3)
-                rightMargin = dp(3)
+            }
+            navItems.add(item to selectedGroup)
+            navigation.addView(item, LinearLayout.LayoutParams(0, dp(54), 1f).apply {
+                leftMargin = dp(3); rightMargin = dp(3)
             })
         }
-        navItem("HOME", homeGroup)
-        navItem("BOOST", boostGroup)
-        navItem("NEXUS", nexusGroup)
-        navItem("SECURITY", securityGroup)
-        shell.addView(navigation, LinearLayout.LayoutParams(-1, -2))
+        navItem("⌂\nHOME", homeGroup)
+        navItem("✦\nBOOST", boostGroup)
+        navItem("◈\nNEXUS", nexusGroup)
+        navItem("♙\nSECURITY", securityGroup)
+        renderNavigation(homeGroup)
+        shell.addView(navigation, LinearLayout.LayoutParams(-1, -2).apply {
+            leftMargin = dp(10); rightMargin = dp(10); bottomMargin = dp(8)
+        })
         val scene = android.widget.FrameLayout(this)
         val animatedBackdrop = PawnyBackdropView(this)
         backdrop = animatedBackdrop
@@ -639,11 +672,11 @@ class MainActivity : ComponentActivity() {
     private fun shape(color:Int,radius:Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun glassShape() = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
-        if (lightTheme) intArrayOf(0xF7FFFFFF.toInt(), 0xF2F0F3FB.toInt(), 0xF8EAF0FC.toInt())
-        else intArrayOf(0xEE30204F.toInt(), 0xE610172C.toInt(), 0xE9231A40.toInt())
+        if (lightTheme) intArrayOf(0xF9FFFFFF.toInt(), 0xF4F0ECFA.toInt(), 0xF8E8E2F5.toInt())
+        else intArrayOf(0xEE241633.toInt(), 0xE8100B18.toInt(), 0xE926173D.toInt())
     ).apply {
-        cornerRadius = dp(24).toFloat()
-        setStroke(dp(1), if (lightTheme) 0x554F5A78 else 0x8865E8E0.toInt())
+        cornerRadius = dp(27).toFloat()
+        setStroke(dp(1), if (lightTheme) 0x665E477F.toInt() else 0x667E5BB5)
     }
     private fun txt(s:String,size:Float,color:Int,bold:Boolean) = TextView(this).apply {
         text=s; textSize=size; setTextColor(color); includeFontPadding=true
@@ -651,12 +684,12 @@ class MainActivity : ComponentActivity() {
     }
     private fun card(root:LinearLayout) = LinearLayout(this).apply {
         orientation=LinearLayout.VERTICAL
-        setPadding(dp(16),dp(16),dp(16),dp(12))
+        setPadding(dp(19),dp(19),dp(19),dp(15))
         background=glassShape()
-        elevation=dp(8).toFloat()
+        elevation=dp(11).toFloat()
         clipToOutline=true
         layoutParams=LinearLayout.LayoutParams(-1,-2).apply {
-            bottomMargin=dp(16)
+            bottomMargin=dp(17)
             leftMargin=dp(1)
             rightMargin=dp(1)
         }
@@ -667,7 +700,7 @@ class MainActivity : ComponentActivity() {
         addView(txt(sub,11f,muted,false).apply { setPadding(0,dp(3),0,dp(12)) })
     }
     private fun btn(s:String,color:Int,action:()->Unit) = Button(this).apply {
-        text=s; textSize=12f; isAllCaps=false; typeface=Typeface.DEFAULT_BOLD
+        text=s; textSize=13f; isAllCaps=false; typeface=Typeface.create("sans-serif-medium",Typeface.BOLD)
         val warning = color == Color.rgb(255,184,108)
         val textColor = when {
             warning -> Color.rgb(48,32,12)
@@ -680,19 +713,19 @@ class MainActivity : ComponentActivity() {
             GradientDrawable.Orientation.TL_BR,
             when {
                 color == accent && lightTheme -> intArrayOf(0xFF8058CE.toInt(),0xFF5D3CB5.toInt())
-                color == accent -> intArrayOf(0xFFB18AFF.toInt(),0xFF8051E8.toInt())
+                color == accent -> intArrayOf(0xFFB58AFF.toInt(),0xFF7545D5.toInt())
                 color == good && lightTheme -> intArrayOf(0xFF168F85.toInt(),0xFF08766E.toInt())
                 color == good -> intArrayOf(0xFF80F1E5.toInt(),0xFF36BDAF.toInt())
                 warning -> intArrayOf(0xFFFFD49B.toInt(),0xFFFFB86C.toInt())
                 lightTheme -> intArrayOf(0xFFE8EDF7.toInt(),0xFFD8E0F0.toInt())
-                else -> intArrayOf(0xFF392957.toInt(),0xFF211B38.toInt())
+                else -> intArrayOf(0xFF30203F.toInt(),0xFF171020.toInt())
             }
         ).apply {
-            cornerRadius=dp(14).toFloat()
-            setStroke(dp(1),if(lightTheme) 0x554F5A78 else 0x557FFFFF)
+            cornerRadius=dp(18).toFloat()
+            setStroke(dp(1),if(lightTheme) 0x554F4770.toInt() else 0x556C5790)
         }
-        minHeight=dp(46); stateListAnimator=null; elevation=dp(2).toFloat()
-        layoutParams=LinearLayout.LayoutParams(-1,dp(48)).apply { bottomMargin=dp(8) }
+        minHeight=dp(50); stateListAnimator=null; elevation=dp(3).toFloat()
+        layoutParams=LinearLayout.LayoutParams(-1,dp(51)).apply { bottomMargin=dp(9) }
         setOnClickListener { action() }
     }
     private fun selectGame() {

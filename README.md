@@ -1,4 +1,4 @@
-# PAWNY X NETWORK — ENGINE 2.9.1
+# PAWNY X NETWORK — ENGINE 2.9.2
 
 Android network-intelligence app for Android 8.0+ (API 26+). The product is a network diagnostics and supported local adaptation app; VPN is an optional protection layer.
 
@@ -16,14 +16,14 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 
 ## Update compatibility
 - Stable application ID: `com.pawny.network`.
-- Current version: `2.9.1`, version code `215` (higher than 2.4.0 / 207).
+- Current version: `2.9.2`, version code `216` (higher than 2.4.0 / 207).
 - The release workflow uses the existing user-owned `PAWNY_RELEASE_*` GitHub secrets and does not generate a new signing key.
 - To update an installed release, install the new `app-release.apk` over the existing app. Do not uninstall first: a normal signed update retains app-private settings and encrypted VPN profiles.
 - Android rejects an update if the signing certificate differs, or if the new version code is lower. If installation reports an update/signature conflict, stop and inspect the installed app's signing certificate; do not clear app data as a workaround.
 - Debug APKs are debug-signed. Install the signed release APK for the production update path.
 
 ## Implemented features
-- Liquid-glass dashboard with system / light / dark themes, a continuously animated violet-cyan network aura, a battery-aware motion pause, compact Home / Boost / Nexus / Security navigation, and a redesigned crowned-pawn adaptive launcher icon.
+- Liquid-glass dashboard with system / light / dark themes, a battery-aware animated purple/lavender liquid-glass ambience, a floating four-destination glass navigation bar, a redesigned six-piece pawn-reflection hero artwork, and a purple/black adaptive launcher identity. The dashboard, Nexus browser, cards, controls and navigation share one violet glass visual system.
 - Network Autopilot diagnostics plus automatic adaptation of PAWNY Smart Browse cache policy when the default network is metered, unvalidated, or Android estimates a low downstream link rate.
 - Game Mode session timer, TCP reachability latency/jitter/failed-sample diagnostics, and UDP DNS response timing/failure estimate.
 - Stream and Data Saver guidance, plus a persistent Smart Browse image-loading toggle to reduce browser data use.

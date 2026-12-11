@@ -1,10 +1,10 @@
-# PAWNY X NETWORK 2.9.1 release checklist
+# PAWNY X NETWORK 2.9.2 release checklist
 
 ## Automated CI
 - [ ] Unit tests pass.
 - [ ] Debug APK assembles and verifies.
 - [ ] Signed release APK assembles using the existing user-owned keystore.
-- [ ] Both APKs report application ID `com.pawny.network`, version code `215`, version name `2.9.1`.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `216`, version name `2.9.2`.
 - [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
 - [ ] SHA-256 checksums are generated and published for both APKs.
 - [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
@@ -18,7 +18,7 @@
 
 ## On-device — target Android 11 / Infinix
 - [ ] First install and in-place update path.
-- [ ] System / light / dark themes, animated violet-cyan backdrop, crowned-pawn adaptive icon, animated hero, motion pause, bottom navigation, text contrast and small-screen layout.
+- [ ] System / light / dark themes, purple/black liquid-glass dashboard and Nexus browser, floating selected-state navigation, six-piece pawn-reflection hero, adaptive launcher icon, motion pause, text contrast and small-screen layout.
 - [ ] Create, select, overwrite, delete and re-open multiple encrypted WireGuard profiles.
 - [ ] Keystore loss/corrupt vault gives a clear error without plaintext fallback.
 - [ ] WireGuard connect/disconnect, peer handshake and bidirectional traffic.

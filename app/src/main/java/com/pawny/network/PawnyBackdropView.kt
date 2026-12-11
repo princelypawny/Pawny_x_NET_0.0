@@ -29,7 +29,7 @@ class PawnyBackdropView(context: Context) : View(context) {
     }
 
     init {
-        contentDescription = "Subtle animated PAWNY violet and cyan network aura background"
+        contentDescription = "Subtle animated PAWNY purple liquid-glass ambience"
         setLayerType(LAYER_TYPE_HARDWARE, null)
         isClickable = false
         isFocusable = false
@@ -77,7 +77,7 @@ class PawnyBackdropView(context: Context) : View(context) {
 
         val drift = phase * w * 0.22f
         val violetX = w * 0.18f + drift
-        val cyanX = w * 0.84f - drift * 0.55f
+        val lavenderX = w * 0.84f - drift * 0.55f
         paint.style = Paint.Style.FILL
         paint.shader = RadialGradient(
             violetX, h * 0.22f, w * 0.78f,
@@ -87,16 +87,16 @@ class PawnyBackdropView(context: Context) : View(context) {
         )
         canvas.drawRect(0f, 0f, w, h, paint)
         paint.shader = RadialGradient(
-            cyanX, h * 0.76f, w * 0.70f,
-            if (light) intArrayOf(0x1C20A99D, 0x0A20A99D, 0x0020A99D)
-            else intArrayOf(0x3A126F82, 0x1A126F82, 0x00080E1B),
+            lavenderX, h * 0.76f, w * 0.70f,
+            if (light) intArrayOf(0x1C8B65C9, 0x0A8B65C9, 0x008B65C9)
+            else intArrayOf(0x3A8C61D6, 0x1A5B3A9A, 0x00080E1B),
             null, Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, w, h, paint)
         paint.shader = null
 
         val alpha = if (light) 36 else 68
-        paint.color = if (light) 0xFF6543A6.toInt() else 0xFF9D70FF.toInt()
+        paint.color = if (light) 0xFF7650B8.toInt() else 0xFFC6A7FF.toInt()
         paint.alpha = alpha
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = resources.displayMetrics.density

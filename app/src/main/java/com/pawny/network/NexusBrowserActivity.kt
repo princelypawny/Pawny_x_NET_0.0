@@ -72,10 +72,10 @@ class NexusBrowserActivity : Activity() {
                 else -> false
             }
         }
-    private val ink: Int get() = if (isLight) Color.rgb(244, 247, 253) else Color.rgb(8, 7, 19)
-    private val panel: Int get() = if (isLight) Color.WHITE else Color.rgb(24, 20, 43)
-    private val primaryTextColor: Int get() = if (isLight) Color.rgb(25, 28, 44) else Color.WHITE
-    private val secondary: Int get() = if (isLight) Color.rgb(91, 99, 119) else 0xFFB8B0D2.toInt()
+    private val ink: Int get() = if (isLight) Color.rgb(242, 240, 250) else Color.rgb(7, 5, 13)
+    private val panel: Int get() = if (isLight) Color.WHITE else Color.rgb(24, 16, 39)
+    private val primaryTextColor: Int get() = if (isLight) Color.rgb(29, 24, 43) else 0xFFF8F4FF.toInt()
+    private val secondary: Int get() = if (isLight) Color.rgb(103, 91, 125) else 0xFFB1A0CC.toInt()
 
     companion object {
         private const val MAX_CACHE_FILES = 50
@@ -186,7 +186,7 @@ class NexusBrowserActivity : Activity() {
         pageProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             progress = 0
-            progressTintList = android.content.res.ColorStateList.valueOf(if (isLight) 0xFF6A45B8.toInt() else 0xFF65E8E0.toInt())
+            progressTintList = android.content.res.ColorStateList.valueOf(if (isLight) 0xFF6942B7.toInt() else 0xFFA978FF.toInt())
             visibility = View.GONE
         }
         root.addView(pageProgress, LinearLayout.LayoutParams(-1, dp(3)))
@@ -780,11 +780,11 @@ class NexusBrowserActivity : Activity() {
 
     private fun glassSurface() = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        if (isLight) intArrayOf(Color.WHITE, 0xFFEAF0FA.toInt())
-        else intArrayOf(0xEE30204F.toInt(), 0xE610172C.toInt(), 0xE9231A40.toInt())
+        if (isLight) intArrayOf(0xFAFFFFFF.toInt(), 0xF1ECEAF8.toInt())
+        else intArrayOf(0xEE2A1A3C.toInt(), 0xE6100B18.toInt(), 0xE926173D.toInt())
     ).apply {
-        cornerRadius = dp(16).toFloat()
-        setStroke(dp(1), if (isLight) 0x553F4B65 else 0x8865E8E0.toInt())
+        cornerRadius = dp(19).toFloat()
+        setStroke(dp(1), if (isLight) 0x665E477F.toInt() else 0x667E5BB5)
     }
 
     private fun action(label: String, click: () -> Unit) = Button(this).apply {
@@ -794,8 +794,8 @@ class NexusBrowserActivity : Activity() {
         setTextColor(primaryTextColor)
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            if (isLight) intArrayOf(0xFFE6EAF5.toInt(), 0xFFD8DFF0.toInt())
-            else intArrayOf(0xFF6745A0.toInt(), 0xFF32244F.toInt())
+            if (isLight) intArrayOf(0xFFEDE7F7.toInt(), 0xFFDED4F0.toInt())
+            else intArrayOf(0xFF8051C7.toInt(), 0xFF38234F.toInt())
         ).apply {
             cornerRadius = dp(12).toFloat()
             setStroke(dp(1), if (isLight) 0x553F4B65 else 0x665F6688)

@@ -1,4 +1,4 @@
-# PAWNY X NETWORK — Capability status (2.9.1)
+# PAWNY X NETWORK — Capability status (2.9.2)
 
 This document separates implemented source behaviour from limits and real-device release gates.
 
@@ -17,7 +17,7 @@ This document separates implemented source behaviour from limits and real-device
 - Nexus offline vault capped at 50 pages / 50 MiB, oldest-first cleanup, cache usage statistics, empty-archive recovery and saved-page clearing.
 - Gaming Mode selected app, session timer, keep-screen-awake while PAWNY is foreground, and optional Priority DND with saved previous filter and restoration attempt.
 - VPN Super launch helper where Android package visibility permits, and Android active VPN transport detection.
-- Compact Home / Boost / Nexus / Security navigation, animated crowned-pawn hero, animated violet-cyan ambient network backdrop with visibility-aware pause, persistent motion toggle, system / light / dark appearance selection, and redesigned crowned-pawn adaptive launcher icon.
+- Floating Home / Boost / Nexus / Security liquid-glass navigation with selected-state styling, six-piece pawn-reflection hero artwork, animated purple/lavender ambient background with visibility-aware pause, persistent motion toggle, system / light / dark appearance selection, and purple/black adaptive launcher identity. Main dashboard cards, controls and Nexus browser share the same rounded violet-glass design language.
 - Nexus browser toolbar with back / forward / home / reload, tab management, overflow menu, bookmarks, history, desktop-site request, clear-browsing-data control, direct public-media download action, queue/retry/cancel, and Android Download Manager integration. On Android 10+, MIME/extension-aware downloads route into public Movies, Pictures, Music or Download collections under a PAWNY X NETWORK subfolder; Android 8/9 use app-specific external storage to avoid unrequested legacy storage permissions.
 - Download policy unit tests reject insecure URLs, credentials in URLs, blob streams, segmented playlists and unsupported file types.
 
