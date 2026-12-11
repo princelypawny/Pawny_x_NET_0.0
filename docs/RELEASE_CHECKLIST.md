@@ -1,10 +1,14 @@
-# PAWNY X NETWORK 3.2.0 release checklist
+# PAWNY X NETWORK 3.3.1 release checklist
+
+## Corrective icon regression
+- [ ] Install launcher icon on Android 11 and confirm the original crowned pawn / fallen king artwork is visible and not clipped by adaptive-icon masking.
+- [ ] Confirm dashboard mark and full-screen animated backdrop use the same supplied artwork; verify the animation remains battery-aware and respects motion-off.
 
 ## Automated CI
 - [ ] Unit tests pass.
 - [ ] Debug APK assembles and verifies.
 - [ ] Signed release APK assembles using the existing user-owned keystore.
-- [ ] Both APKs report application ID `com.pawny.network`, version code `219`, version name `3.2.0`.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `221`, version name `3.2.0`.
 - [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
 - [ ] SHA-256 checksums are generated and published for both APKs.
 - [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
@@ -88,3 +92,12 @@
 - [ ] Download a PDF and confirm it appears in Download/PAWNY X NETWORK.
 - [ ] Confirm the app requests no all-files or broad storage permission.
 - [ ] Confirm Android 8/9 fallback remains app-specific and does not crash when legacy storage permission is absent.
+
+
+## Additional acceptance gates before calling the app complete
+- [ ] Media Hub background audio, notification controls, queue persistence, full-screen video and PiP are implemented or clearly excluded from the release scope.
+- [ ] WireGuard peer handshake age and transfer counters are displayed only when sourced from the backend; verify actual bidirectional traffic.
+- [ ] Test IPv4/IPv6 routing and DNS behaviour with independent leak-test endpoints; do not label a simple egress IP lookup as a leak test.
+- [ ] Test Android 11 install/update, storage publication, notifications, battery restrictions, process death and reboot on the target Infinix.
+- [ ] Test popup, redirect, clickbait and tracker filtering across real sites; verify banking/login sites remain usable and document the WebView limitations.
+- [ ] Test TikTok, Facebook and Instagram links individually; report unsupported extractor/runtime cases without false success.
