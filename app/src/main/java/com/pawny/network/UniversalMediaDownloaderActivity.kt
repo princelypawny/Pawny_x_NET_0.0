@@ -29,6 +29,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.Executors
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.NetworkType
 import androidx.work.ExistingWorkPolicy
@@ -37,6 +38,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 /**
  * Multi-site public-media downloader powered by yt-dlp.
@@ -241,6 +243,7 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
                 UniversalMediaDownloadWorker.KEY_QUALITY to quality.selectedItemPosition
             ))
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 20, TimeUnit.SECONDS)
             .addTag(UniversalMediaDownloadWorker.TAG)
             .build()
         activeWorkId = request.id
@@ -252,7 +255,13 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
         WorkManager.getInstance(this).getWorkInfoByIdLiveData(request.id).observe(this) { info ->
             if (info == null || isFinishing || isDestroyed) return@observe
             when (info.state) {
-                WorkInfo.State.ENQUEUED -> details.text = "QUEUED • waiting for the download worker."
+                WorkInfo.State.ENQUEUED -> {
+                    val stage = info.progress.getString("stage") ?: "queued"
+                    details.text = if (stage == "retrying")
+                        "RETRYING • temporary network failure. PAWNY will try again automatically."
+                    else
+                        "QUEUED • waiting for the download worker."
+                }
                 WorkInfo.State.RUNNING -> {
                     val stage = info.progress.getString("stage") ?: "preparing"
                     val value = info.progress.getInt("progress", 0)
