@@ -127,8 +127,8 @@ class NexusFloatingDownloadAssistant(
                     if (uri.host.isNullOrBlank()) return@mapNotNull null
                     val rawKind = obj.optString("kind", "FILE").uppercase(Locale.ROOT)
                     val kind = when {
-                        rawKind.startsWith("VIDEO") -> "VIDEO"
-                        rawKind.startsWith("AUDIO") -> "AUDIO"
+                        rawKind.startsWith("VIDEO") || rawKind in setOf("MP4", "WEBM", "QUICKTIME", "VIDEO/MP4", "VIDEO/WEBM") -> "VIDEO"
+                        rawKind.startsWith("AUDIO") || rawKind in setOf("MP3", "MPEG", "AUDIO/MPEG", "AUDIO/MP4", "AUDIO/OGG", "AUDIO/WAV") -> "AUDIO"
                         rawKind == "FILE" -> "FILE"
                         else -> rawKind
                     }
@@ -176,7 +176,11 @@ class NexusFloatingDownloadAssistant(
                 text = item.label.take(90); textSize = 13f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
             })
             details.addView(TextView(activity).apply {
-                text = "${item.kind}  •  ${android.net.Uri.parse(item.url).host.orEmpty()}"
+                text = when (item.kind) {
+                    "VIDEO" -> "VIDEO  •  Direct media link"
+                    "AUDIO" -> "AUDIO  •  Direct media link"
+                    else -> "FILE  •  Downloadable document"
+                }
                 textSize = 10f; setTextColor(0xFFB9B1D0.toInt()); maxLines = 2
             })
             row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
@@ -265,7 +269,11 @@ class NexusFloatingDownloadAssistant(
                 const label = textOf(el) || textOf(el.closest('[aria-label], [title]')) || pageName + ' • ' + (el.tagName === 'VIDEO' ? 'Video ' : 'Audio ') + (i + 1);
                 const poster = el.poster || null;
                 add(el.currentSrc || el.src, label, el.tagName, poster);
-                el.querySelectorAll('source[src]').forEach((source, j) => add(source.src, label + ' • source ' + (j + 1), source.type || 'MEDIA', poster));
+                el.querySelectorAll('source[src]').forEach((source, j) => {
+                  const mime = (source.type || '').toLowerCase();
+                  const sourceKind = mime.startsWith('video/') ? 'VIDEO' : mime.startsWith('audio/') ? 'AUDIO' : '';
+                  if (sourceKind) add(source.src, label + ' • source ' + (j + 1), sourceKind, poster);
+                });
               });
               document.querySelectorAll('meta[property^="og:video"], meta[property^="og:audio"], meta[name="twitter:player:stream"]').forEach(m => {
                 const key = (m.getAttribute('property') || m.name || '').toLowerCase();
