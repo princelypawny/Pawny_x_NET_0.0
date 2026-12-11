@@ -19,7 +19,7 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
-import com.yausername.youtubedl_android.FFmpeg
+import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
 import java.io.File
@@ -229,12 +229,12 @@ class UniversalMediaDownloaderActivity : Activity() {
         worker.execute {
             val before = outputDir.listFiles()?.map { it.absolutePath }?.toSet().orEmpty()
             try {
-                YoutubeDL.getInstance().execute(request, { percent, eta ->
+                YoutubeDL.getInstance().execute(request, processId) { percent, eta, line ->
                     runOnUiThread {
                         progress.progress = percent.toInt().coerceIn(0, 100)
                         details.text = "DOWNLOADING • ${percent.toInt().coerceIn(0, 100)}%\nETA: ${eta.coerceAtLeast(0)} sec\nSource: ${Uri.parse(url).host}"
                     }
-                }, processId)
+                }
                 val created = outputDir.listFiles()?.filter { it.isFile && it.absolutePath !in before }?.sortedByDescending { it.lastModified() }.orEmpty()
                 val published = created.mapNotNull { publishToDownloads(it) }
                 val names = if (published.isEmpty()) created.map { it.name } else published
