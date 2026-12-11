@@ -1,4 +1,4 @@
-# PAWNY X NETWORK — Capability status (3.2.0)
+# PAWNY X NETWORK — Capability status (3.3.1)
 
 This document separates implemented source behaviour from limits and real-device release gates.
 
@@ -23,7 +23,7 @@ This document separates implemented source behaviour from limits and real-device
 
 - Shared social URLs are accepted by Nexus. Only normal public HTTPS download responses are downloaded; no DRM, login, private stream, blob URL or platform restriction bypass.
 
-## Universal Link Downloader (3.2.0)\n- yt-dlp Android wrapper 0.18.1 with stable-channel updater, one retry for transient failures and post-update version verification.\n- Public media extraction and quality selection are supported only where the current Android runtime and source permit it. WorkManager jobs use per-job output folders, report a preparing state separately from byte-transfer progress, verify non-empty output, and only report success after publishing to Android Downloads.\n- TikTok browser impersonation is not yet supported by this packaged Android runtime: curl-cffi is not bundled as an Android-compatible dependency. A yt-dlp script update does not install it. This remains an explicit compatibility/release gate, not a claimed fix.\n- DRM, private/login-gated, paid, geo-restricted or otherwise access-controlled media are not bypassed.\n\n## Visual update (3.2.0)\n- Liquid-glass surfaces and ambient highlights are brighter; background artwork and animated contours have increased visibility. Purple primary actions use translucent gradients and reduced elevation rather than opaque fills.\n\n## Explicit limits — do not advertise as working
+## Universal Link Downloader (3.3.1)\n- yt-dlp Android wrapper 0.18.1 with stable-channel updater, one retry for transient failures and post-update version verification.\n- Public media extraction and quality selection are supported only where the current Android runtime and source permit it. WorkManager jobs use per-job output folders, report a preparing state separately from byte-transfer progress, verify non-empty output, and only report success after publishing to Android Downloads.\n- TikTok browser impersonation is not yet supported by this packaged Android runtime: curl-cffi is not bundled as an Android-compatible dependency. A yt-dlp script update does not install it. This remains an explicit compatibility/release gate, not a claimed fix.\n- DRM, private/login-gated, paid, geo-restricted or otherwise access-controlled media are not bypassed.\n\n## Visual update (3.3.1)\n- Liquid-glass surfaces and ambient highlights are brighter; background artwork and animated contours have increased visibility. Purple primary actions use translucent gradients and reduced elevation rather than opaque fills.\n\n## Explicit limits — do not advertise as working
 - No signal/radio boost, carrier route control, bandwidth reservation, cross-app traffic shaping, arbitrary background-app killing, or forced Wi-Fi/mobile handover.
 - TCP failed samples are not ICMP ping or packet loss.
 - UDP DNS response failures are not pure IP packet loss; resolver filtering and port blocking affect results.
@@ -72,3 +72,12 @@ Require green CI, a verified signed release APK, a same-key in-place update test
 - The Android 11 target path uses scoped storage and does not request MANAGE_EXTERNAL_STORAGE or broad READ/WRITE storage permissions.
 - Android 8/9 use app-specific external storage because public-folder writes require legacy runtime storage permission; this fallback avoids a surprise permission prompt.
 - Unit tests cover MIME-first and extension-based classification, including opaque filenames.
+
+
+## Corrective audit — 3.3.1
+- The supplied `drawable-nodpi/ic_pawny_crowned_pawn.webp` is the source artwork for the launcher foreground, dashboard icon and animated backdrop. Do not replace these with the simplified vector mark.
+- Media Hub remains a foreground local-file player. A persistent background playback service, media notification controls, durable playlists/queue restoration, PiP and full-screen video are not implemented or verified.
+- WireGuard tunnel interface-up is not remote peer success. Peer handshake age/counters, IPv4/IPv6/DNS leak proof, split/per-app routing acceptance, reboot recovery and network handover remain device-level release gates.
+- WebView host filtering is best effort and not a complete popup/clickbait/ad-blocking solution. Safe Browsing depends on the installed WebView provider.
+- TikTok browser impersonation is not supported by the packaged runtime without an Android-compatible curl-cffi dependency.
+- The current CI verifies compilation, unit tests, APK metadata/signature and checksums. It does not perform physical Android 11 device acceptance, visual comparison, network carrier testing or real social-site extraction.
