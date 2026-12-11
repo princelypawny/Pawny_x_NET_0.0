@@ -692,7 +692,7 @@ class MainActivity : ComponentActivity() {
         else intArrayOf(0xD43F2B5D.toInt(), 0xC51B1230.toInt(), 0xD33A235B.toInt())
     ).apply {
         cornerRadius = dp(27).toFloat()
-        setStroke(dp(1), if (lightTheme) 0x806B55A0.toInt() else 0x8A9B79D0)
+        setStroke(dp(1), if (lightTheme) 0x806B55A0.toInt() else 0x8A9B79D0.toInt())
     }
     private fun txt(s:String,size:Float,color:Int,bold:Boolean) = TextView(this).apply {
         text=s; textSize=size; setTextColor(color); includeFontPadding=true
