@@ -22,10 +22,14 @@ class UniversalMediaPolicyTest {
     }
 
     @Test fun rejectsMissingAndEmptyDownloadOutputs() {
-        assertEquals(false, UniversalMediaPolicy.isUsableOutput(false, 4096L))
-        assertEquals(false, UniversalMediaPolicy.isUsableOutput(true, 0L))
-        assertEquals(false, UniversalMediaPolicy.isUsableOutput(false, 0L))
-        assertEquals(true, UniversalMediaPolicy.isUsableOutput(true, 1L))
+        assertEquals(false, UniversalMediaPolicy.isUsableOutput("video.mp4", false, 4096L))
+        assertEquals(false, UniversalMediaPolicy.isUsableOutput("video.mp4", true, 0L))
+        assertEquals(false, UniversalMediaPolicy.isUsableOutput("video.mp4", false, 0L))
+        assertEquals(false, UniversalMediaPolicy.isUsableOutput("thumbnail.jpg", true, 4096L))
+        assertEquals(false, UniversalMediaPolicy.isUsableOutput("captions.vtt", true, 4096L))
+        assertEquals(false, UniversalMediaPolicy.isUsableOutput("unfinished.mp4.part", true, 4096L))
+        assertEquals(true, UniversalMediaPolicy.isUsableOutput("video.mp4", true, 1L))
+        assertEquals(true, UniversalMediaPolicy.isUsableOutput("audio.mp3", true, 1L))
     }
 
     @Test fun qualityProfilesAreBoundedAndExplicit() {
