@@ -100,7 +100,7 @@ jobs:
             exit 1
           fi
 
-      - name: Generate SHA-256 checksums
+      - name: Generate source archive and SHA-256 checksums
         shell: bash
         run: |
           mkdir -p release-artifacts
@@ -108,8 +108,9 @@ jobs:
           if [[ -d app/build/outputs/apk/release ]]; then
             find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -exec cp {} release-artifacts/ \;
           fi
+          git archive --format=zip --prefix=PAWNY_X_NETWORK_3.2.0/ HEAD -o release-artifacts/PAWNY_X_NETWORK_3.2.0_source.zip
           cd release-artifacts
-          sha256sum *.apk > SHA256SUMS.txt
+          sha256sum *.apk *.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Upload APKs and checksums
