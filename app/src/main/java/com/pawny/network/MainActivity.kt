@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
         intelligence.addView(btn("Run Network Booster & Optimizer",accent) { runNetworkOptimizer() })
         intelligence.addView(btn("Open Android Data Saver settings",panel) { openDataSaverSettings() })
         intelligence.addView(txt("The booster optimizes PAWNY's own browser data use, cache behaviour and tracker filtering using live network conditions. It cannot amplify radio signal, bypass carrier limits or speed up unrelated apps.",10f,muted,false))
-        intelligence.addView(btn("Run Network Autopilot",accent) { showPolicy(NetworkIntent.AUTO) })
+        intelligence.addView(btn("Cross-app Boost & App Sessions",accent) { startActivity(Intent(this,CrossAppBoostActivity::class.java)) })\n        intelligence.addView(btn("Run Network Autopilot",accent) { showPolicy(NetworkIntent.AUTO) })
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         modes.addView(btn("Game Mode",panel) { showPolicy(NetworkIntent.GAME) }, LinearLayout.LayoutParams(0,dp(48),1f))
         modes.addView(btn("Stream Mode",panel) { runStreamDiagnostics() }, LinearLayout.LayoutParams(0,dp(48),1f).apply { leftMargin=dp(8) })
@@ -307,7 +307,7 @@ class MainActivity : ComponentActivity() {
 
         val tools = card(boostGroup)
         tools.addView(section("NETWORK TOOLS","Diagnostics and device information"))
-        tools.addView(btn("DNS resolution test",accent) {
+        tools.addView(btn("Universal Link Downloader",accent) { startActivity(Intent(this,UniversalMediaDownloaderActivity::class.java)) })\n        tools.addView(btn("Cross-app traffic monitor",panel) { startActivity(Intent(this,CrossAppBoostActivity::class.java)) })\n        tools.addView(btn("DNS resolution test",accent) {
             worker.execute {
                 show("Resolving DNS using the device's configured resolver…")
                 val r = runCatching { DnsProbe.run() }
@@ -345,7 +345,7 @@ class MainActivity : ComponentActivity() {
         root.addView(boostGroup)
         root.addView(nexusGroup)
         root.addView(securityGroup)
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.9.2\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 3.0.0\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         val pageScroll = ScrollView(this).apply {
