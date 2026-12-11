@@ -1,4 +1,4 @@
-# PAWNY X NETWORK — Capability status (2.9.2)
+# PAWNY X NETWORK — Capability status (3.2.0)
 
 This document separates implemented source behaviour from limits and real-device release gates.
 
@@ -23,7 +23,7 @@ This document separates implemented source behaviour from limits and real-device
 
 - Shared social URLs are accepted by Nexus. Only normal public HTTPS download responses are downloaded; no DRM, login, private stream, blob URL or platform restriction bypass.
 
-## Explicit limits — do not advertise as working
+## Universal Link Downloader (3.2.0)\n- yt-dlp Android wrapper 0.18.1 with stable-channel updater, one retry for transient failures and post-update version verification.\n- Public media extraction and quality selection are supported only where the current Android runtime and source permit it. WorkManager jobs use per-job output folders, report a preparing state separately from byte-transfer progress, verify non-empty output, and only report success after publishing to Android Downloads.\n- TikTok browser impersonation is not yet supported by this packaged Android runtime: curl-cffi is not bundled as an Android-compatible dependency. A yt-dlp script update does not install it. This remains an explicit compatibility/release gate, not a claimed fix.\n- DRM, private/login-gated, paid, geo-restricted or otherwise access-controlled media are not bypassed.\n\n## Visual update (3.2.0)\n- Liquid-glass surfaces and ambient highlights are brighter; background artwork and animated contours have increased visibility. Purple primary actions use translucent gradients and reduced elevation rather than opaque fills.\n\n## Explicit limits — do not advertise as working
 - No signal/radio boost, carrier route control, bandwidth reservation, cross-app traffic shaping, arbitrary background-app killing, or forced Wi-Fi/mobile handover.
 - TCP failed samples are not ICMP ping or packet loss.
 - UDP DNS response failures are not pure IP packet loss; resolver filtering and port blocking affect results.
