@@ -21,6 +21,8 @@ import com.yausername.youtubedl_android.YoutubeDLRequest
 import java.io.File
 import java.io.FileInputStream
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
 
 /** Persistent foreground-notified media job. WorkManager retains work across Activity closure. */
 class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -58,11 +60,13 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
             UniversalMediaPolicy.qualityOptions(quality).forEach { (option, argument) ->
                 if (argument == null) request.addOption(option) else request.addOption(option, argument)
             }
-            YoutubeDL.getInstance().execute(request, processId) { percent, eta, _ ->
+            runInterruptible(Dispatchers.IO) {
+                YoutubeDL.getInstance().execute(request, processId) { percent, eta, _ ->
                 val value = percent.toInt().coerceIn(0, 100)
                 setProgressAsync(workDataOf("progress" to value, "eta" to eta.coerceAtLeast(0)))
                 val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 manager.notify(notificationId, notification("Downloading ${parsed.host}", value, true).build())
+                }
             }
             val created = outputDir.listFiles()?.filter { it.isFile && it.absolutePath !in before }?.sortedByDescending { it.lastModified() }.orEmpty()
             val published = created.mapNotNull { publishToDownloads(it) }
@@ -156,11 +160,6 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
             "unsupported url" in lower || "no suitable extractor" in lower -> "This URL is not supported by the current extractor version."
             else -> raw
         }
-    }
-
-    override fun onStopped() {
-        runCatching { YoutubeDL.getInstance().destroyProcessById(processId) }
-        super.onStopped()
     }
 
     companion object {
