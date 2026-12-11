@@ -227,13 +227,6 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
             details.text = "The link changed after analysis. Analyse the current link before downloading."
             return
         }
-        if (activeWorkId != null) {
-            val current = WorkManager.getInstance(applicationContext).getWorkInfoById(activeWorkId!!).get()
-            if (current != null && (current.state == WorkInfo.State.ENQUEUED || current.state == WorkInfo.State.RUNNING || current.state == WorkInfo.State.BLOCKED)) {
-                details.text = "This PAWNY download is already queued or running."
-                return
-            }
-        }
         val request = OneTimeWorkRequestBuilder<UniversalMediaDownloadWorker>()
             .setInputData(workDataOf(
                 UniversalMediaDownloadWorker.KEY_URL to url,
