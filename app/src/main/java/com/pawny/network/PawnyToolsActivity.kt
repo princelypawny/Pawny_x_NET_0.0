@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.provider.DocumentsContract
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -44,6 +45,8 @@ class PawnyToolsActivity : Activity() {
     private val openImage = 7301
     private val compressImage = 7302
     private val openFolder = 7303
+    private val moveFolder = 7304
+    private var pendingMove: DocumentFile? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -121,13 +124,14 @@ class PawnyToolsActivity : Activity() {
     }
 
     private fun fileActions(file:DocumentFile){
-        val actions=arrayOf("Open / preview","Share","Rename","Delete")
+        val actions=arrayOf("Open / preview","Share","Rename","Delete","Move to another folder")
         AlertDialog.Builder(this).setTitle(file.name ?: "File").setItems(actions){_,which->when(which){
             0->openDocument(file)
             1->shareDocument(file)
             2->renameDocument(file)
             3->AlertDialog.Builder(this).setTitle("Delete file?").setMessage(file.name ?: "This item")
                 .setPositiveButton("Delete"){_,_->if(file.delete())message("Deleted.")else message("Android could not delete this item.")}.setNegativeButton("Cancel",null).show()
+            4->{ pendingMove=file; startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE),moveFolder) }
         }}.show()
     }
     private fun openDocument(file:DocumentFile){
@@ -221,6 +225,18 @@ class PawnyToolsActivity : Activity() {
                 contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                 folder=DocumentFile.fromTreeUri(this,uri)
                 showFolderContents()
+            }
+            moveFolder->{
+                contentResolver.takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                val source=pendingMove; pendingMove=null
+                val destination=DocumentFile.fromTreeUri(this,uri)
+                val result=runCatching {
+                    val sourceParent=source?.parentFile ?: error("The source folder is unavailable.")
+                    val destinationUri=DocumentsContract.buildDocumentUriUsingTree(uri,DocumentsContract.getTreeDocumentId(uri))
+                    DocumentsContract.moveDocument(contentResolver,source.uri,sourceParent.uri,destinationUri)
+                }
+                if(result.isSuccess && result.getOrNull()!=null)message("Moved successfully to ${destination?.name ?: "selected folder"}.")
+                else message("This storage provider does not support moving this item, or the move was denied. Try copy/share from the file manager.")
             }
         }
     }
