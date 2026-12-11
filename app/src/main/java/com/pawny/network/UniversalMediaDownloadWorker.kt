@@ -71,7 +71,7 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
                 manager.notify(notificationId, notification("Downloading ${parsed.host}", value, true).build())
                 }
             }
-            val created = outputDir.listFiles()?.filter { UniversalMediaPolicy.isUsableOutput(it.isFile, it.length()) }?.sortedByDescending { it.lastModified() }.orEmpty()
+            val created = outputDir.listFiles()?.filter { UniversalMediaPolicy.isUsableOutput(it.name, it.isFile, it.length()) }?.sortedByDescending { it.lastModified() }.orEmpty()
             check(created.isNotEmpty()) { "yt-dlp exited without creating a media file. The extractor may have returned metadata only or the download was interrupted." }
             val names = created.map { source ->
                 publishToDownloads(source) ?: error("Could not publish ${source.name} to the Android Downloads folder. The file remains in PAWNY's private recovery area.")
