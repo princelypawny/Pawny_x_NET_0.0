@@ -176,8 +176,10 @@ class NexusFloatingDownloadAssistant(
               };
               document.querySelectorAll('a[href], area[href]').forEach(a => {
                 const href = a.href || '';
-                const name = a.getAttribute('download') || a.innerText || a.getAttribute('aria-label') || '';
-                add(href, name, 'LINK');
+                const downloadName = a.getAttribute('download') || '';
+                const name = downloadName || a.innerText || a.getAttribute('aria-label') || '';
+                const fileLike = /\\.(?:mp4|m4v|mov|webm|mkv|avi|mp3|m4a|aac|wav|flac|ogg|opus|jpg|jpeg|png|gif|webp|avif|svg|pdf|doc|docx|xls|xlsx|ppt|pptx|zip|rar|7z|apk|txt|csv|epub|iso)(?:$|[?#])/i.test(href);
+                if (downloadName || fileLike) add(href, name, 'FILE');
               });
               document.querySelectorAll('video, audio').forEach(el => {
                 add(el.currentSrc || el.src, el.getAttribute('title') || (el.tagName === 'VIDEO' ? 'Video' : 'Audio'), el.tagName);
