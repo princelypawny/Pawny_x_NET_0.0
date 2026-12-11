@@ -688,8 +688,8 @@ class MainActivity : ComponentActivity() {
     private fun shape(color:Int,radius:Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun glassShape() = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
-        if (lightTheme) intArrayOf(0xD9FFFFFF.toInt(), 0xC8F0ECFA.toInt(), 0xD8E8E2F5.toInt())
-        else intArrayOf(0xD9241633.toInt(), 0xC8100B18.toInt(), 0xD926173D.toInt())
+        if (lightTheme) intArrayOf(0xC8FFFFFF.toInt(), 0xA8F0ECFA.toInt(), 0xC8E8E2F5.toInt())
+        else intArrayOf(0xA92D1D43.toInt(), 0x85120D1D.toInt(), 0xA926173D.toInt())
     ).apply {
         cornerRadius = dp(27).toFloat()
         setStroke(dp(1), if (lightTheme) 0x665E477F.toInt() else 0x667E5BB5)
@@ -721,24 +721,15 @@ class MainActivity : ComponentActivity() {
     }
     private fun btn(s:String,color:Int,action:()->Unit) = Button(this).apply {
         text=s; textSize=13f; isAllCaps=false; typeface=Typeface.create("sans-serif-medium",Typeface.BOLD)
-        val warning = color == Color.rgb(255,184,108)
-        val textColor = when {
-            warning -> Color.rgb(48,32,12)
-            color == accent -> if (lightTheme) Color.WHITE else bg
-            color == good -> if (lightTheme) Color.WHITE else bg
-            else -> white
-        }
-        setTextColor(textColor)
+        val primary = color == accent || color == good || color == Color.rgb(255,184,108)
+        setTextColor(if (primary) Color.WHITE else white)
         background=GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             when {
-                color == accent && lightTheme -> intArrayOf(0xFF8058CE.toInt(),0xFF5D3CB5.toInt())
-                color == accent -> intArrayOf(0xFFB58AFF.toInt(),0xFF7545D5.toInt())
-                color == good && lightTheme -> intArrayOf(0xFF168F85.toInt(),0xFF08766E.toInt())
-                color == good -> intArrayOf(0xFF80F1E5.toInt(),0xFF36BDAF.toInt())
-                warning -> intArrayOf(0xFFFFD49B.toInt(),0xFFFFB86C.toInt())
-                lightTheme -> intArrayOf(0xFFE8EDF7.toInt(),0xFFD8E0F0.toInt())
-                else -> intArrayOf(0xE630203F.toInt(),0xD6171020.toInt())
+                primary && lightTheme -> intArrayOf(0xFF8058CE.toInt(),0xFF5D3CB5.toInt())
+                primary -> intArrayOf(0xFF9B6BE8.toInt(),0xFF6038B4.toInt())
+                lightTheme -> intArrayOf(0xBFE8E1F4.toInt(),0xA8D8D0EA.toInt())
+                else -> intArrayOf(0xA93D2A58.toInt(),0x85170F28.toInt())
             }
         ).apply {
             cornerRadius=dp(18).toFloat()
