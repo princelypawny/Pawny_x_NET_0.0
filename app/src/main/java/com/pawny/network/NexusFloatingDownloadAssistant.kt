@@ -92,6 +92,10 @@ class NexusFloatingDownloadAssistant(
 
     fun attach(webView: WebView) {
         page = webView
+        if (chip.parent == null) {
+            val params = FrameLayout.LayoutParams(dp(52), dp(52), Gravity.END or Gravity.CENTER_VERTICAL).apply { rightMargin = dp(5) }
+            host.addView(chip, params)
+        }
         chip.bringToFront()
     }
 
