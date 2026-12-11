@@ -64,7 +64,7 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
-    implementation("com.wireguard.android:tunnel:1.0.20260102")
+    implementation("com.wireguard.android:tunnel:1.0.20260102")\n    // GPL-3.0 yt-dlp Android wrapper: broad public-site extractor coverage, including playlists.\n    implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")\n    implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlin:kotlin-test:2.0.21")
