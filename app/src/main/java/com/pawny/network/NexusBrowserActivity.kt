@@ -558,6 +558,23 @@ class NexusBrowserActivity : Activity() {
             return
         }
         runCatching {
+            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val duplicate = downloadsPrefs.all.keys.filter { it.startsWith("url_") }.any { key ->
+                if (downloadsPrefs.getString(key, null) != url) false else {
+                    val id = key.removePrefix("url_").toLongOrNull() ?: return@any false
+                    var active = false
+                    runCatching {
+                        manager.query(DownloadManager.Query().setFilterById(id)).use { cursor ->
+                            if (cursor.moveToFirst()) {
+                                val state = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                                active = state == DownloadManager.STATUS_PENDING || state == DownloadManager.STATUS_RUNNING || state == DownloadManager.STATUS_PAUSED
+                            }
+                        }
+                    }
+                    active
+                }
+            }
+            if (duplicate) { note.text = "This file is already queued or downloading in Nexus."; return }
             val guessed = URLUtil.guessFileName(url, contentDisposition, mimeType)
                 .replace(Regex("[^A-Za-z0-9._ -]"), "_").take(96).ifBlank { "pawny_download" }
             val filename = System.currentTimeMillis().toString() + "_" + guessed
@@ -637,6 +654,14 @@ class NexusBrowserActivity : Activity() {
                                 .onFailure { note.text = "Download complete. File is in the device Downloads folder." }
                         } else note.text = "Download complete. File is in the device Downloads folder."
                     }
+                    DownloadManager.STATUS_PENDING, DownloadManager.STATUS_RUNNING, DownloadManager.STATUS_PAUSED ->
+                        AlertDialog.Builder(this).setTitle("Cancel download?")
+                            .setMessage(row.name + "\n" + row.summary)
+                            .setPositiveButton("Cancel download") { _, _ ->
+                                runCatching { manager.remove(row.id) }
+                                downloadsPrefs.edit().remove("url_" + row.id).remove("name_" + row.id).remove("agent_" + row.id).apply()
+                                note.text = "Download cancelled."
+                            }.setNegativeButton("Keep downloading", null).show()
                     else -> note.text = row.name + ": " + row.summary
                 }
             }
