@@ -42,7 +42,7 @@ class PawnyBackdropView(context: Context) : View(context) {
 
     fun setMotionEnabled(enabled: Boolean) {
         motionEnabled = enabled
-        if (enabled && isAttachedToWindow && windowVisibility == VISIBLE) {
+        if (enabled && animationsAllowed() && isAttachedToWindow && windowVisibility == VISIBLE) {
             if (!animator.isStarted) animator.start()
         } else {
             animator.cancel()
