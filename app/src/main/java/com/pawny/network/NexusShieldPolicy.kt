@@ -42,7 +42,26 @@ object NexusShieldPolicy {
         "ouo.io",
         "shrinkme.io",
         "cuty.io",
-        "fc.lc"
+        "fc.lc",
+        "shortest.link",
+        "short.pe",
+        "shorte.st",
+        "adfoc.us",
+        "bc.vc",
+        "clk.sh",
+        "cut-urls.com",
+        "shrinkearn.com",
+        "ouo.press",
+        "adlinkfly.com",
+        "linkjust.com",
+        "link-hub.net",
+        "link4m.com",
+        "get-paid.net",
+        "adshort.co",
+        "shortzon.com",
+        "sub2unlock.io",
+        "sub2unlock.com",
+        "unlocknow.net"
     )
 
     private val publicSuffixes = setOf(
