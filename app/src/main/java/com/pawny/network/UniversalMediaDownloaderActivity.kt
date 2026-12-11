@@ -27,6 +27,8 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.Executors
+import androidx.work.Constraints
+import androidx.work.NetworkType
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
@@ -209,6 +211,7 @@ class UniversalMediaDownloaderActivity : Activity() {
                 UniversalMediaDownloadWorker.KEY_URL to url,
                 UniversalMediaDownloadWorker.KEY_QUALITY to quality.selectedItemPosition
             ))
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .addTag(UniversalMediaDownloadWorker.TAG)
             .build()
         activeWorkId = request.id
