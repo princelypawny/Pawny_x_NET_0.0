@@ -28,7 +28,9 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
     private val processId = "pawny-work-$id"
 
     override suspend fun doWork(): Result {
-        val url = inputData.getString(KEY_URL) ?: return Result.failure(workDataOf("error" to "Missing URL"))
+        val rawUrl = inputData.getString(KEY_URL) ?: return Result.failure(workDataOf("error" to "Missing URL"))
+        val url = UniversalMediaPolicy.normalizePublicUrl(rawUrl)
+            ?: return Result.failure(workDataOf("error" to "Only valid public HTTP/HTTPS URLs are accepted."))
         val quality = inputData.getInt(KEY_QUALITY, 0)
         val parsed = Uri.parse(url)
         if (parsed.scheme !in listOf("http", "https") || parsed.host.isNullOrBlank()) {
@@ -52,12 +54,8 @@ class UniversalMediaDownloadWorker(context: Context, params: WorkerParameters) :
             request.addOption("--socket-timeout", "20")
             request.addOption("--concurrent-fragments", "4")
             request.addOption("-o", File(outputDir, "%(title).160B [%(id)s].%(ext)s").absolutePath)
-            when (quality) {
-                1 -> { request.addOption("-f", "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best"); request.addOption("--merge-output-format", "mp4") }
-                2 -> { request.addOption("-f", "bestvideo[height<=720]+bestaudio/best[height<=720]/best"); request.addOption("--merge-output-format", "mp4") }
-                3 -> { request.addOption("-f", "bestvideo[height<=480]+bestaudio/best[height<=480]/best"); request.addOption("--merge-output-format", "mp4") }
-                4 -> { request.addOption("-f", "bestaudio/best"); request.addOption("-x"); request.addOption("--audio-format", "mp3") }
-                else -> { request.addOption("-f", "bestvideo+bestaudio/best"); request.addOption("--merge-output-format", "mp4") }
+            UniversalMediaPolicy.qualityOptions(quality).forEach { (option, argument) ->
+                if (argument == null) request.addOption(option) else request.addOption(option, argument)
             }
             YoutubeDL.getInstance().execute(request, processId) { percent, eta, _ ->
                 val value = percent.toInt().coerceIn(0, 100)
