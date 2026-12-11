@@ -120,7 +120,7 @@ class UniversalMediaDownloaderActivity : Activity() {
             setPadding(0, dp(12), 0, dp(4))
         }
         card.addView(details)
-        cancel = button("CANCEL ACTIVE DOWNLOAD", panel) { cancelDownload() }.apply {
+        cancel = button("PAUSE / STOP DOWNLOAD", panel) { cancelDownload() }.apply {
             visibility = android.view.View.GONE
         }
         card.addView(cancel, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
@@ -251,7 +251,7 @@ class UniversalMediaDownloaderActivity : Activity() {
 
     private fun cancelDownload() {
         activeWorkId?.let { WorkManager.getInstance(applicationContext).cancelWorkById(it) }
-        details.text = "Cancellation requested. Android will stop the active media job."
+        details.text = "Stopping this job. If yt-dlp leaves a partial file, start the same link and quality again to resume where the source supports it."
     }
 
     private fun setBusy(busy: Boolean) = runOnUiThread {
