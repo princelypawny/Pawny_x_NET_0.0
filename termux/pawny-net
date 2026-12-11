@@ -1,0 +1,13 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -Eeuo pipefail
+ROOT="${HOME}/.pawny-network"
+mkdir -p "$ROOT/profiles" "$ROOT/logs"
+cmd="${1:-help}"
+case "$cmd" in
+ validate) file="${2:-}"; [[ -n "$file" && -f "$file" ]] || { echo "Usage: pawny-net validate PROFILE.conf"; exit 2; }
+ grep -q '^\[Interface\]' "$file" && grep -q '^\[Peer\]' "$file" && grep -q '^PrivateKey[[:space:]]*=' "$file" && grep -q '^AllowedIPs[[:space:]]*=' "$file" || { echo "Profile structure invalid"; exit 1; }
+ echo "Basic structure valid. Import in Android app for full validation." ;;
+ status) echo "VPN state is owned by Android Settings > Network > VPN; Termux cannot reliably inspect another app's tunnel." ;;
+ logs) echo "Log directory: $ROOT/logs"; ls -lah "$ROOT/logs" ;;
+ *) echo "PAWNY NET companion: pawny-net {validate PROFILE.conf|status|logs|help}" ;;
+esac
