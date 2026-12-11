@@ -59,6 +59,10 @@ class PawnyToolsActivity : Activity() {
         }
         root.addView(text("PAWNY  /  TOOLS",22f,ink,true))
         root.addView(text("DEVICE UTILITIES • FILES • QR • MEDIA",10f,muted,true).apply { setPadding(0,dp(4),0,dp(14)) })
+        root.addView(button("OPEN LINK / MEDIA DOWNLOADER",accent) {
+            startActivity(Intent(this, UniversalMediaDownloaderActivity::class.java))
+        }.apply { textSize = 12f }, LinearLayout.LayoutParams(-1,dp(48)).apply { bottomMargin=dp(8) })
+        root.addView(text("Paste a public media URL, inspect available formats, choose quality and follow the persistent download queue.",10f,muted,false).apply { setPadding(dp(3),0,dp(3),dp(10)) })
         section("QR & BARCODE")
         val qrInput = EditText(this).apply {
             hint = "Paste a link or enter text"
