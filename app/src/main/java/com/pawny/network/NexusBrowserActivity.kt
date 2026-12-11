@@ -375,6 +375,32 @@ class NexusBrowserActivity : Activity() {
                         if (::floatingAssistant.isInitialized) floatingAssistant.refreshPage(false)
                     }
                 }
+                override fun onRenderProcessGone(
+                    view: WebView,
+                    detail: android.webkit.RenderProcessGoneDetail
+                ): Boolean {
+                    val tabIndex = tabs.indexOf(view)
+                    val restoreUrl = view.url?.takeIf {
+                        it.startsWith("https://", true) || it.startsWith("http://", true)
+                    } ?: HOME_URL
+                    if (::webHost.isInitialized) webHost.removeView(view)
+                    runCatching { view.destroy() }
+                    if (tabIndex < 0) return true
+
+                    val replacement = createWebView()
+                    tabs[tabIndex] = replacement
+                    replacement.loadUrl(restoreUrl)
+                    if (::web.isInitialized && web === view) {
+                        web = replacement
+                        webHost.addView(replacement, FrameLayout.LayoutParams(-1, -1))
+                        if (::floatingAssistant.isInitialized) floatingAssistant.attach(replacement)
+                        if (::address.isInitialized) address.setText(restoreUrl)
+                        if (::note.isInitialized) {
+                            note.text = "Nexus recovered this tab after its web renderer stopped. Reloaded the last page."
+                        }
+                    }
+                    return true
+                }
             }
             setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
                 enqueueDownload(url, userAgent, contentDisposition, mimeType)
