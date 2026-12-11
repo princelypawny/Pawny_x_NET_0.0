@@ -125,15 +125,11 @@ class NexusFloatingDownloadAssistant(
                     if (!url.startsWith("https://", true) && !url.startsWith("http://", true)) return@mapNotNull null
                     val uri = android.net.Uri.parse(url)
                     if (uri.host.isNullOrBlank()) return@mapNotNull null
-                    val rawKind = obj.optString("kind", "FILE").uppercase(Locale.ROOT)
-                    val kind = when {
-                        rawKind.startsWith("VIDEO") || rawKind in setOf("MP4", "WEBM", "QUICKTIME", "VIDEO/MP4", "VIDEO/WEBM") -> "VIDEO"
-                        rawKind.startsWith("AUDIO") || rawKind in setOf("MP3", "MPEG", "AUDIO/MPEG", "AUDIO/MP4", "AUDIO/OGG", "AUDIO/WAV") -> "AUDIO"
-                        rawKind == "FILE" -> "FILE"
-                        else -> rawKind
-                    }
-                    if (kind == "IMAGE" || kind == "POSTER" || kind == "THUMBNAIL") return@mapNotNull null
-                    if (kind !in setOf("VIDEO", "AUDIO", "FILE")) return@mapNotNull null
+                    val kind = UniversalMediaPolicy.pageMediaKind(
+                        obj.optString("kind", "FILE"),
+                        obj.optString("mime"),
+                        url
+                    ) ?: return@mapNotNull null
                     Item(url, obj.optString("label").ifBlank { uri.lastPathSegment ?: "Untitled media" }, kind, obj.optString("preview").takeIf { it.startsWith("https://", true) || it.startsWith("http://", true) })
                 }.distinctBy { it.url }.take(100)
             }.getOrDefault(emptyList())
