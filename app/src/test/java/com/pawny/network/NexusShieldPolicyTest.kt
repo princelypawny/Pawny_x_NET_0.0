@@ -20,4 +20,15 @@ class NexusShieldPolicyTest {
         assertFalse(NexusShieldPolicy.shouldBlock("ads.doubleclick.net", true, setOf("doubleclick.net")))
         assertTrue(NexusShieldPolicy.shouldBlock("ads.doubleclick.net", true, setOf("net")))
     }
+
+    @Test fun blocksKnownPopupAndClickbaitRedirectNetworks() {
+        assertTrue(NexusShieldPolicy.shouldBlockNavigation("https://click.popcash.net/offer", true, emptySet()))
+        assertTrue(NexusShieldPolicy.shouldBlockNavigation("https://ads.propellerads.com/redirect", true, emptySet()))
+    }
+
+    @Test fun navigationFilterPreservesOrdinarySitesAndTrustedDomains() {
+        assertFalse(NexusShieldPolicy.shouldBlockNavigation("https://example.com/article", true, emptySet()))
+        assertFalse(NexusShieldPolicy.shouldBlockNavigation("https://ads.taboola.com/story", true, setOf("taboola.com")))
+        assertFalse(NexusShieldPolicy.shouldBlockNavigation("https://ads.taboola.com/story", false, emptySet()))
+    }
 }
