@@ -59,3 +59,8 @@ Require green CI, a verified signed release APK, a same-key in-place update test
 - Stream Mode provides TCP reachability, UDP DNS response and observed device-traffic diagnostics. It does not inspect third-party playback buffers.
 - Nexus prevents duplicate active download URLs and allows cancellation of active Android Download Manager entries.
 - System theme backdrop selection is corrected. Data Saver settings intent is guarded for OEM compatibility.
+
+## 2.8.0 VPN and battery notes
+- User-triggered HTTPS egress check queries a public-IP endpoint through the current default route and displays the response transiently; it does not persist the address or prove DNS/IPv6 leak protection.
+- Manual reconnect is available for PAWNY's own active WireGuard tunnel only. It does not control or reconnect the separate VPN Super app.
+- Network history sampling is scheduled while MainActivity is started and stopped in onStop; the ambient animator also pauses when the Activity is not visible.
