@@ -410,7 +410,7 @@ class NexusBrowserActivity : Activity() {
                 MENU_UNIVERSAL_DOWNLOADER -> {
                     val current = web.url
                     if (current.isNullOrBlank() || current == "about:blank") note.text = "Open a page first."
-                    else startActivity(Intent(this, UniversalMediaDownloaderActivity::class.java).putExtra(Intent.EXTRA_TEXT, current))
+                    else startActivity(Intent(this, UniversalMediaDownloaderActivity::class.java).setAction(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, current))
                 }
                 MENU_BOOKMARK -> addBookmark()
                 MENU_BOOKMARKS -> showBookmarks()
