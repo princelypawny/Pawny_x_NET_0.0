@@ -26,6 +26,12 @@ class NexusShieldPolicyTest {
         assertTrue(NexusShieldPolicy.shouldBlockNavigation("https://ads.propellerads.com/redirect", true, emptySet()))
     }
 
+    @Test fun blocksExpandedShortenerAndUnlockRedirectHosts() {
+        assertTrue(NexusShieldPolicy.shouldBlockNavigation("https://shortest.link/abc", true, emptySet()))
+        assertTrue(NexusShieldPolicy.shouldBlockNavigation("https://sub2unlock.io/abc", true, emptySet()))
+        assertTrue(NexusShieldPolicy.shouldBlockNavigation("https://adlinkfly.com/abc", true, emptySet()))
+    }
+
     @Test fun navigationFilterPreservesOrdinarySitesAndTrustedDomains() {
         assertFalse(NexusShieldPolicy.shouldBlockNavigation("https://example.com/article", true, emptySet()))
         assertFalse(NexusShieldPolicy.shouldBlockNavigation("https://ads.taboola.com/story", true, setOf("taboola.com")))
