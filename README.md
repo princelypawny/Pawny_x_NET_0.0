@@ -69,3 +69,6 @@ See `docs/CAPABILITY_STATUS.md`, `docs/SECURITY.md` and `docs/RELEASE_CHECKLIST.
 - Stream Mode now has a dedicated short diagnostic using TCP reachability, UDP DNS response timing and observed device traffic. It does not inspect third-party player buffers.
 - Nexus download queue prevents duplicate active URLs and supports cancelling pending, running or paused Download Manager entries.
 - System appearance now applies the correct light/dark backdrop state. The Data Saver Settings shortcut uses a guarded action string with an OEM fallback.
+
+- VPN tools include a user-triggered HTTPS public-egress check and a manual reconnect action for PAWNY's own active WireGuard tunnel. The public IP is not persisted; the check does not prove DNS/IPv6 leak protection or remote handshake age.
+- Network history sampling is scheduled only while the dashboard Activity is visible and is stopped when it leaves the foreground.
