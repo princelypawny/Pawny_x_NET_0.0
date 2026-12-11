@@ -1,9 +1,9 @@
-# PAWNY X NETWORK — ENGINE 2.9.2
+# PAWNY X NETWORK — ENGINE 3.2.0
 
 Android network-intelligence app for Android 8.0+ (API 26+). The product is a network diagnostics and supported local adaptation app; VPN is an optional protection layer.
 
 ## Active development branch
-`codex/pawny-network-2.6-nextgen`
+`codex/pawny-network-3.2-glass-downloader`
 
 ## Build and release
 Requires JDK 17 and Android SDK 35:
@@ -16,7 +16,7 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 
 ## Update compatibility
 - Stable application ID: `com.pawny.network`.
-- Current version: `2.9.2`, version code `216` (higher than 2.4.0 / 207).
+- Current development version: `3.2.0`, version code `219`.
 - The release workflow uses the existing user-owned `PAWNY_RELEASE_*` GitHub secrets and does not generate a new signing key.
 - To update an installed release, install the new `app-release.apk` over the existing app. Do not uninstall first: a normal signed update retains app-private settings and encrypted VPN profiles.
 - Android rejects an update if the signing certificate differs, or if the new version code is lower. If installation reports an update/signature conflict, stop and inspect the installed app's signing certificate; do not clear app data as a workaround.
@@ -33,9 +33,9 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 - WireGuard userspace VPN backend and up to 20 named encrypted profiles in Android Keystore-backed storage.
 - Gaming Mode with keep-screen-awake while PAWNY is foreground and optional user-authorized Priority DND with previous-setting restoration.
 
-- Shared TikTok / Instagram / other social links open inside Nexus. The movable edge-mounted Nexus Download Assistant scans the active page for exposed video, audio, image, document, archive and direct file links, then lets users download individual items or queue all detected items. Downloads use Android Download Manager, retain browser cookies and referrer where available, allow metered networks, report progress/status, and support retry and opening completed files. Android 10+ scoped storage routes videos to Movies/PAWNY X NETWORK, images to Pictures/PAWNY X NETWORK, audio to Music/PAWNY X NETWORK and other files to Download/PAWNY X NETWORK. Android 11+ requires no broad all-files permission. Android 8/9 use app-specific external storage to avoid requesting legacy broad storage access. Android 13+ notification permission is requested for download notifications. DRM, private, login-gated, blob-based, segmented and platform-restricted streams are not extracted or bypassed.
+- Universal Link Downloader powered by yt-dlp Android wrapper 0.18.1: supports public media where the installed extractor can access it; includes quality selection, persistent WorkManager jobs, isolated per-job output directories, verified non-empty output before success, Android Downloads publishing and extractor update retry/version checks. TikTok browser impersonation is not claimed as supported until an Android-compatible curl-cffi runtime is bundled.\n- Shared TikTok / Instagram / other social links open inside Nexus. The movable edge-mounted Nexus Download Assistant scans the active page for exposed video, audio, image, document, archive and direct file links, then lets users download individual items or queue all detected items. Downloads use Android Download Manager, retain browser cookies and referrer where available, allow metered networks, report progress/status, and support retry and opening completed files. Android 10+ scoped storage routes videos to Movies/PAWNY X NETWORK, images to Pictures/PAWNY X NETWORK, audio to Music/PAWNY X NETWORK and other files to Download/PAWNY X NETWORK. Android 11+ requires no broad all-files permission. Android 8/9 use app-specific external storage to avoid requesting legacy broad storage access. Android 13+ notification permission is requested for download notifications. DRM, private, login-gated, blob-based, segmented and platform-restricted streams are not extracted or bypassed.
 
-## Honest platform limits
+## Downloader compatibility notes\n- The current Android yt-dlp wrapper does not bundle a compatible curl-cffi browser-impersonation target. Updating the Python yt-dlp script alone cannot add a missing native dependency. Some TikTok links therefore remain unsupported until an Android/ARM64-compatible curl-cffi build and compatible Python runtime are integrated and tested.\n- The extractor updater retries one transient failure and verifies the installed version; a failed update retains the existing extractor. No updater success is claimed without version confirmation.\n- Download jobs use isolated work directories and cannot report success unless a non-empty output file is found and published to Android Downloads.\n\n## Honest platform limits
 - Android does not let an ordinary app boost radio signal, reserve carrier bandwidth, shape another app's traffic, kill arbitrary background apps, or force a Wi-Fi/mobile handover.
 - TCP failed samples are reachability failures, not true packet loss. UDP DNS response failures are application-level estimates and can be affected by resolver filtering. Neither is a substitute for packet capture or a game-server measurement.
 - Device-wide RX/TX rates are observed traffic during the sample window, not maximum line speed or a controlled speed test.
