@@ -209,9 +209,14 @@ class PawnyToolsActivity : Activity() {
     private fun button(label:String,color:Int,click:()->Unit)=android.widget.Button(this).apply{
         text=label;textSize=11f;isAllCaps=false;setTextColor(ink)
         background=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            if(color==accent)intArrayOf(0xA88D5BEA.toInt(),0x875B35A7.toInt())else if(light)intArrayOf(0x88F4F0FC.toInt(),0x70E5DDF5.toInt())else intArrayOf(0x803D2A58.toInt(),0x68170F28.toInt()))
-            .apply{cornerRadius=dp(13).toFloat();setStroke(dp(1),0x557E5BB5)}
-        stateListAnimator=null;setOnClickListener{click()}
+            if(light)intArrayOf(0xBFFFFFFF.toInt(),0x88E8EDF5.toInt())else intArrayOf(0x66FFFFFF,0x331D2433))
+            .apply{cornerRadius=dp(13).toFloat();setStroke(dp(1),if(light)0x88747B8A.toInt()else 0x66FFFFFF)}
+        stateListAnimator=null;elevation=dp(2).toFloat()
+        setOnTouchListener{view,event->when(event.actionMasked){
+            android.view.MotionEvent.ACTION_DOWN->view.alpha=0.72f
+            android.view.MotionEvent.ACTION_UP,android.view.MotionEvent.ACTION_CANCEL->view.alpha=1f
+        };false}
+        setOnClickListener{click()}
     }
     private fun dp(value:Int)=(value*resources.displayMetrics.density).toInt()
 
