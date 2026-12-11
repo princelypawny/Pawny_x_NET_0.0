@@ -32,6 +32,19 @@ jobs:
           bash -n server/install-pawny-wg-server.sh
           bash -n server/manage-pawny-wg-peer.sh
 
+      - name: Verify original PAWNY artwork wiring
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s app/src/main/res/drawable-nodpi/ic_pawny_crowned_pawn.webp
+          grep -q '@drawable/ic_pawny_crowned_pawn' app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          grep -q 'setImageResource(R.drawable.ic_pawny_crowned_pawn)' app/src/main/java/com/pawny/network/MainActivity.kt
+          grep -q 'BitmapFactory.decodeResource(resources, R.drawable.ic_pawny_crowned_pawn)' app/src/main/java/com/pawny/network/PawnyBackdropView.kt
+          if grep -q 'ic_pawny_icon_foreground' app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/java/com/pawny/network/MainActivity.kt app/src/main/java/com/pawny/network/PawnyBackdropView.kt; then
+            echo "Simplified vector is still wired into a primary artwork surface." >&2
+            exit 1
+          fi
+
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest
 
