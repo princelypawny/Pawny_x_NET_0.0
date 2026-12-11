@@ -44,6 +44,10 @@ class NexusBrowserActivity : Activity() {
     private lateinit var address: EditText
     private lateinit var note: TextView
     private lateinit var webHost: FrameLayout
+    private lateinit var browserRoot: LinearLayout
+    private var fullScreenView: View? = null
+    private var fullScreenCallback: WebChromeClient.CustomViewCallback? = null
+    private var savedSystemUiVisibility: Int = 0
     private lateinit var menuButton: Button
     private lateinit var tabButton: Button
     private lateinit var pageProgress: ProgressBar
@@ -200,6 +204,7 @@ class NexusBrowserActivity : Activity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         bottom.addView(action("SHARE") { shareCurrentPage() }, LinearLayout.LayoutParams(dp(78), dp(36)))
         root.addView(bottom)
+        browserRoot = root
         setContentView(root)
 
         createTab(null)
@@ -275,6 +280,33 @@ class NexusBrowserActivity : Activity() {
                         pageProgress.progress = newProgress
                         pageProgress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
                     }
+                }
+
+                override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+                    if (fullScreenView != null) {
+                        callback.onCustomViewHidden()
+                        return
+                    }
+                    fullScreenView = view
+                    fullScreenCallback = callback
+                    savedSystemUiVisibility = window.decorView.systemUiVisibility
+                    browserRoot.visibility = View.GONE
+                    (window.decorView as FrameLayout).addView(view, FrameLayout.LayoutParams(-1, -1))
+                    window.decorView.systemUiVisibility = (
+                        View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                        View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    )
+                }
+
+                override fun onHideCustomView() {
+                    val shown = fullScreenView ?: return
+                    (shown.parent as? android.view.ViewGroup)?.removeView(shown)
+                    fullScreenView = null
+                    fullScreenCallback?.onCustomViewHidden()
+                    fullScreenCallback = null
+                    if (::browserRoot.isInitialized) browserRoot.visibility = View.VISIBLE
+                    window.decorView.systemUiVisibility = savedSystemUiVisibility
                 }
             }
             webViewClient = object : WebViewClient() {
@@ -755,9 +787,21 @@ class NexusBrowserActivity : Activity() {
 
     @Deprecated("Deprecated in Android 13; kept for API 26 compatibility")
     override fun onBackPressed() {
-        if (::web.isInitialized && web.canGoBack()) web.goBack()
+        if (fullScreenView != null) {
+            web.webChromeClient?.onHideCustomView()
+        } else if (::web.isInitialized && web.canGoBack()) web.goBack()
         else if (tabs.size > 1) closeCurrentTab()
         else super.onBackPressed()
+    }
+
+    override fun onPause() {
+        tabs.forEach { runCatching { it.onPause(); it.pauseTimers() } }
+        super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        tabs.forEach { runCatching { it.onResume(); it.resumeTimers() } }
     }
 
     override fun onDestroy() {
