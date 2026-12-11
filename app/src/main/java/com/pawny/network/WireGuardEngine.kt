@@ -21,4 +21,25 @@ class WireGuardEngine(context: Context) {
         backend.setState(tunnel, Tunnel.State.DOWN, null)
     }
     fun state(): Tunnel.State = backend.getState(tunnel)
+
+    data class PeerHealth(
+        val receivedBytes: Long,
+        val transmittedBytes: Long,
+        val latestHandshakeEpochMillis: Long
+    )
+
+    /** Live counters and handshake timestamps from wireguard-go; never exposes peer keys. */
+    fun peerHealth(): List<PeerHealth> {
+        if (state() != Tunnel.State.UP) return emptyList()
+        val statistics = backend.getStatistics(tunnel)
+        return statistics.peers().mapNotNull { key ->
+            statistics.peer(key)?.let { peer ->
+                PeerHealth(
+                    receivedBytes = peer.rxBytes(),
+                    transmittedBytes = peer.txBytes(),
+                    latestHandshakeEpochMillis = peer.latestHandshakeEpochMillis()
+                )
+            }
+        }.sortedByDescending { it.latestHandshakeEpochMillis }
+    }
 }

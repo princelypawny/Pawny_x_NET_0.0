@@ -22,8 +22,8 @@ android {
         applicationId = "com.pawny.network"
         minSdk = 26
         targetSdk = 35
-        versionCode = 208
-        versionName = "2.4.1"
+        versionCode = 216
+        versionName = "2.9.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

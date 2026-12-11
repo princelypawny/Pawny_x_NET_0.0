@@ -10,17 +10,18 @@ import android.graphics.Shader
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
 
-/** Original animated chess artwork: crowned pawn standing while the gold king falls. */
+/** PAWNY signature artwork: a crowned pawn with the reflected silhouettes of its possible futures. */
 class NexusCoreView(context: Context) : View(context) {
     private val violet = 0xFFAD82FF.toInt()
-    private val cyan = 0xFF65E8E0.toInt()
+    private val glint = 0xFFC6A7FF.toInt()
     private val pale = 0xFFF7F3FF.toInt()
     private val gold = 0xFFFFC66E.toInt()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var phase = 0f
+    private var motionEnabled = true
 
     init {
-        contentDescription = "A crowned purple pawn stands on a glass chessboard as a golden king falls"
+        contentDescription = "A crowned purple pawn stands on a glass chessboard; its reflection reveals queen, rook, bishop, knight, king and pawn possibilities"
         setLayerType(LAYER_TYPE_SOFTWARE, null)
     }
 
@@ -32,10 +33,22 @@ class NexusCoreView(context: Context) : View(context) {
         addUpdateListener { phase = it.animatedValue as Float; invalidate() }
     }
 
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); if (windowVisibility == VISIBLE && !animator.isStarted) animator.start() }
+    fun setMotionEnabled(enabled: Boolean) {
+        motionEnabled = enabled
+        if (enabled && isAttachedToWindow && windowVisibility == VISIBLE) {
+            if (!animator.isStarted) animator.start()
+        } else {
+            animator.cancel()
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (motionEnabled && windowVisibility == VISIBLE && !animator.isStarted) animator.start()
+    }
     override fun onWindowVisibilityChanged(visibility: Int) {
         super.onWindowVisibilityChanged(visibility)
-        if (visibility == VISIBLE) {
+        if (visibility == VISIBLE && motionEnabled) {
             if (!animator.isStarted) animator.start()
         } else {
             animator.cancel()
@@ -61,12 +74,12 @@ class NexusCoreView(context: Context) : View(context) {
         canvas.drawCircle(cx, h * .38f, w * .53f, glow)
 
         drawBoard(canvas, w, h)
-        drawPawn(canvas, w * .34f, h * .68f, w)
-        drawFallenKing(canvas, w * .73f, h * .57f, w)
+        drawPawn(canvas, w * .50f, h * .68f, w)
+        drawPotentialReflection(canvas, w * .50f, h * .81f, w)
 
         paint.shader = null
         paint.style = Paint.Style.FILL
-        paint.color = cyan
+        paint.color = glint
         paint.alpha = (90 + phase * 90).toInt().coerceIn(80, 180)
         val sparks = arrayOf(
             w * .56f to h * .34f, w * .87f to h * .43f,
@@ -83,7 +96,7 @@ class NexusCoreView(context: Context) : View(context) {
         paint.textAlign = Paint.Align.CENTER
         paint.textSize = w * .045f
         paint.typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
-        canvas.drawText("THE PAWN TAKES THE CROWN", w * .5f, h * .97f, paint)
+        canvas.drawText("A PAWN CAN BECOME ANYTHING", w * .5f, h * .97f, paint)
     }
 
     private fun drawBoard(canvas: Canvas, w: Float, h: Float) {
@@ -105,7 +118,7 @@ class NexusCoreView(context: Context) : View(context) {
         paint.alpha = 210
         canvas.drawPath(board, paint)
         paint.strokeWidth = w * .004f
-        paint.color = cyan
+        paint.color = glint
         paint.alpha = 90
         for (i in 1..7) {
             val x = w * (.06f + .88f * i / 8f)
@@ -161,7 +174,7 @@ class NexusCoreView(context: Context) : View(context) {
         canvas.drawOval(x - w * .17f, base - w * .045f, x + w * .17f, base + w * .02f, paint)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = w * .012f
-        paint.color = cyan
+        paint.color = glint
         canvas.drawOval(x - w * .17f, base - w * .045f, x + w * .17f, base + w * .02f, paint)
 
         val crown = Path().apply {
@@ -186,58 +199,33 @@ class NexusCoreView(context: Context) : View(context) {
         canvas.drawCircle(x, headY - w * .15f, w * .012f, paint)
     }
 
-    private fun drawFallenKing(canvas: Canvas, x: Float, y: Float, w: Float) {
-        canvas.save()
-        canvas.rotate(58f + phase * 5f, x, y)
-        paint.style = Paint.Style.FILL
-        paint.color = 0xFF9A5A22.toInt()
-        paint.setShadowLayer(w * .035f, 0f, 0f, gold)
-        val body = Path().apply {
-            moveTo(x - w * .065f, y - w * .17f)
-            lineTo(x + w * .065f, y - w * .17f)
-            lineTo(x + w * .095f, y + w * .10f)
-            quadTo(x + w * .16f, y + w * .16f, x + w * .15f, y + w * .19f)
-            lineTo(x - w * .15f, y + w * .19f)
-            quadTo(x - w * .16f, y + w * .16f, x - w * .095f, y + w * .10f)
-            close()
+    private fun drawPotentialReflection(canvas: Canvas, x: Float, y: Float, w: Float) {
+        // Six low-opacity chess silhouettes appear beneath the pawn like futures in a
+        // polished board reflection. This is symbolic artwork, not a game-state display.
+        val pieces = listOf("♕", "♖", "♗", "♘", "♔", "♙")
+        val reflectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            textAlign = Paint.Align.CENTER
+            typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.NORMAL)
+            textSize = w * .105f
+            color = 0xFFDCCBFF.toInt()
+            setShadowLayer(w * .018f, 0f, 0f, 0x887B4BCB.toInt())
         }
-        canvas.drawPath(body, paint)
-        paint.clearShadowLayer()
-        paint.shader = android.graphics.LinearGradient(
-            x - w * .1f, y, x + w * .1f, y + w * .18f,
-            intArrayOf(0xFFFFE4A8.toInt(), gold, 0xFF9B571E.toInt()),
+        val gap = w * .115f
+        pieces.forEachIndexed { index, piece ->
+            reflectionPaint.alpha = (42 + index * 13 + phase * 28).toInt().coerceAtMost(145)
+            val ripple = phase * w * 0.006f * if (index % 2 == 0) 1f else -1f
+            canvas.drawText(piece, x + (index - 2.5f) * gap, y + ripple, reflectionPaint)
+        }
+        reflectionPaint.clearShadowLayer()
+        reflectionPaint.shader = android.graphics.LinearGradient(
+            x, y - w * .07f, x, y + w * .055f,
+            intArrayOf(0x447E5BB5, 0x007E5BB5.toInt()),
             null, Shader.TileMode.CLAMP
         )
-        canvas.drawPath(body, paint)
-        paint.shader = null
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = w * .009f
-        paint.color = 0xFFFFE6B6.toInt()
-        canvas.drawPath(body, paint)
-        paint.style = Paint.Style.FILL
-        canvas.drawOval(x - w * .16f, y + w * .16f, x + w * .16f, y + w * .22f, paint)
-
-        val crown = Path().apply {
-            moveTo(x - w * .075f, y - w * .17f)
-            lineTo(x - w * .07f, y - w * .25f)
-            lineTo(x - w * .025f, y - w * .21f)
-            lineTo(x, y - w * .29f)
-            lineTo(x + w * .025f, y - w * .21f)
-            lineTo(x + w * .07f, y - w * .25f)
-            lineTo(x + w * .075f, y - w * .17f)
-            close()
-        }
-        paint.color = gold
-        canvas.drawPath(crown, paint)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = w * .008f
-        paint.color = pale
-        canvas.drawPath(crown, paint)
-        paint.style = Paint.Style.FILL
-        canvas.drawRect(x - w * .012f, y - w * .34f, x + w * .012f, y - w * .26f, paint)
-        canvas.drawRect(x - w * .045f, y - w * .32f, x + w * .045f, y - w * .30f, paint)
-        canvas.restore()
-        paint.shader = null
-        paint.clearShadowLayer()
+        reflectionPaint.style = Paint.Style.FILL
+        canvas.drawRect(x - w * .39f, y - w * .08f, x + w * .39f, y + w * .05f, reflectionPaint)
+        reflectionPaint.shader = null
     }
+
+
 }
