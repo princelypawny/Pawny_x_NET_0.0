@@ -625,6 +625,8 @@ class NexusBrowserActivity : Activity() {
             val guessed = URLUtil.guessFileName(url, contentDisposition, mimeType)
                 .replace(Regex("[^A-Za-z0-9._ -]"), "_").take(96).ifBlank { "pawny_download" }
             val filename = System.currentTimeMillis().toString() + "_" + guessed
+            val mediaDirectory = NexusDownloadStoragePolicy.directoryFor(url, filename, mimeType)
+            val publicRelativePath = "PAWNY X NETWORK/$filename"
             val request = DownloadManager.Request(uri)
                 .setTitle(guessed)
                 .setDescription("PAWNY X NETWORK • Nexus download")
@@ -633,11 +635,11 @@ class NexusBrowserActivity : Activity() {
                 .setAllowedOverMetered(true)
                 .setAllowedOverRoaming(false)
                 .apply {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
-                    } else {
-                        setDestinationInExternalFilesDir(this@NexusBrowserActivity, Environment.DIRECTORY_DOWNLOADS, filename)
-                    }
+                    if (!mimeType.isNullOrBlank()) setMimeType(mimeType)
+                    // Save into public, media-indexed collections so completed files surface
+                    // in Gallery, Photos, Music players and Android's Downloads collection.
+                    setDestinationInExternalPublicDir(mediaDirectory, publicRelativePath)
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) allowScanningByMediaScanner()
                 }
             if (!userAgent.isNullOrBlank()) request.addRequestHeader("User-Agent", userAgent)
             request.addRequestHeader("Referer", web.url ?: url)
@@ -646,7 +648,7 @@ class NexusBrowserActivity : Activity() {
             val id = manager.enqueue(request)
             downloadsPrefs.edit().putString("url_" + id, url).putString("name_" + id, filename)
                 .putString("agent_" + id, userAgent.orEmpty()).apply()
-            note.text = "Download queued • " + filename + ". Check Downloads for progress and recovery."
+            note.text = "Download queued • " + filename + "\nSaving to " + mediaDirectory + "/PAWNY X NETWORK. Android will index completed media for your apps."
         }.onFailure { note.text = "Could not start download: " + (it.message ?: it.javaClass.simpleName) }
     }
 
