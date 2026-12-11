@@ -70,7 +70,7 @@ class PawnyBackdropView(context: Context) : View(context) {
         if (w <= 0f || h <= 0f) return
         val light = when (context.getSharedPreferences("pawny_appearance", Context.MODE_PRIVATE).getString("theme", "dark")) {
             "light" -> true
-            "system" -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            "system" -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES
             else -> false
         }
         canvas.drawColor(if (light) 0xFFF4F7FD.toInt() else 0xFF070914.toInt())
