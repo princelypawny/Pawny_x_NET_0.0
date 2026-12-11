@@ -35,8 +35,9 @@ object NexusDownloadStoragePolicy {
             else -> ""
         }
         val raw = candidate ?: "download"
-        val clean = raw.replace(Regex("[\\\\/:*?\"<>|\\\\p{Cntrl}]"), "_")
-            .trim().trim('.').take(120).ifBlank { "download" }
+        val clean = raw.map { ch ->
+            if (ch == '/' || ch == '\\' || ch == ':' || ch == '*' || ch == '?' || ch == '"' || ch == '<' || ch == '>' || ch == '|' || ch.code < 32 || ch.code == 127) '_' else ch
+        }.joinToString("").trim().trim('.').take(120).ifBlank { "download" }
         val ext = clean.substringAfterLast('.', "").lowercase(Locale.US)
         val knownMediaExt = ext in imageExtensions || ext in videoExtensions || ext in audioExtensions
         return when {
