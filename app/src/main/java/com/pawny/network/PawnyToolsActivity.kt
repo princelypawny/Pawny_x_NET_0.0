@@ -23,6 +23,7 @@ import com.google.zxing.MultiFormatReader
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.MultiFormatWriter
+import com.google.zxing.integration.android.IntentIntegrator
 import java.io.FileInputStream
 import java.util.Locale
 
@@ -86,6 +87,10 @@ class PawnyToolsActivity : Activity() {
             runCatching { saveBitmap(bmp,"PAWNY_QR_${System.currentTimeMillis()}.png",Bitmap.CompressFormat.PNG,100) }
                 .onSuccess { message("QR saved to Downloads/PAWNY X NETWORK.") }
                 .onFailure { message("Could not save QR: ${it.message}") }
+        })
+        root.addView(button("SCAN QR / BARCODE WITH CAMERA",accent) {
+            runCatching { IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.ALL_CODE_TYPES).setPrompt("Scan a QR code or barcode").setBeepEnabled(false).setOrientationLocked(false).initiateScan() }
+                .onFailure { message("Camera scanner unavailable: ${it.message}") }
         })
         root.addView(button("SCAN QR / BARCODE FROM IMAGE",panelColor()) {
             startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE),openImage)
@@ -205,6 +210,8 @@ class PawnyToolsActivity : Activity() {
     @Deprecated("Deprecated in Android 11; kept for Android 11 compatibility")
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?){
         super.onActivityResult(requestCode,resultCode,data)
+        val scan = IntentIntegrator.parseActivityResult(requestCode,resultCode,data)
+        if(scan != null){ if(scan.contents != null) message("SCANNED CONTENT\\n\\n" + scan.contents) else message("Scan cancelled."); return }
         if(resultCode!=RESULT_OK)return
         val uri=data?.data ?: return
         when(requestCode){
