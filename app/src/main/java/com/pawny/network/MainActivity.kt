@@ -362,7 +362,7 @@ class MainActivity : ComponentActivity() {
 
 
     private fun openDataSaverSettings() {
-        runCatching { startActivity(Intent(Settings.ACTION_DATA_SAVER_SETTINGS)) }
+        runCatching { startActivity(Intent("android.settings.DATA_SAVER_SETTINGS")) }
             .onFailure {
                 runCatching { startActivity(Intent(Settings.ACTION_DATA_USAGE_SETTINGS)) }
                     .onFailure { show("Open Android Settings → Network & Internet → Data Saver. Availability depends on your device software.") }
