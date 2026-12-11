@@ -274,7 +274,18 @@ class NexusBrowserActivity : Activity() {
             settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
             settings.builtInZoomControls = true
             settings.displayZoomControls = false
+            // Explicitly route new-window requests through WebChromeClient so pop-unders can be denied.
+            settings.setSupportMultipleWindows(true)
+            settings.javaScriptCanOpenWindowsAutomatically = false
             webChromeClient = object : WebChromeClient() {
+                override fun onCreateWindow(view: WebView?, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message?): Boolean {
+                    // Nexus deliberately does not spawn surprise tabs/windows. The current page remains open.
+                    runOnUiThread {
+                        if (adBlockingEnabled) note.text = "PAWNY Shield • blocked a popup/new-window request."
+                    }
+                    return false
+                }
+
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
                     if (::web.isInitialized && view === web) {
                         pageProgress.progress = newProgress
@@ -306,7 +317,7 @@ class NexusBrowserActivity : Activity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                     val uri = request.url
-                    if (!adBlockingEnabled || !uri.scheme.equals("https", true)) return null
+                    if (!adBlockingEnabled || !(uri.scheme.equals("https", true) || uri.scheme.equals("http", true))) return null
                     val host = uri.host?.lowercase(Locale.US)?.trimEnd('.') ?: return null
                     val allowed = prefs.getStringSet("trusted_sites", emptySet()).orEmpty()
                     if (NexusShieldPolicy.shouldBlock(host, adBlockingEnabled, allowed)) {
@@ -319,7 +330,17 @@ class NexusBrowserActivity : Activity() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     val uri = request.url
                     val scheme = uri.scheme?.lowercase(Locale.US)
-                    if (scheme == "http" || scheme == "https") return false
+                    if (scheme == "http" || scheme == "https") {
+                        val allowed = prefs.getStringSet("trusted_sites", emptySet()).orEmpty()
+                        if (NexusShieldPolicy.shouldBlockNavigation(uri.toString(), adBlockingEnabled, allowed)) {
+                            blockedRequests.incrementAndGet()
+                            if (request.isForMainFrame) {
+                                runOnUiThread { note.text = "PAWNY Shield • blocked a known ad, popup or clickbait redirect destination." }
+                            }
+                            return true
+                        }
+                        return false
+                    }
                     if (scheme == "file") {
                         val path = runCatching { File(uri.path ?: "").canonicalPath }.getOrNull()
                         val vaultPath = runCatching { offlineVaultDir.canonicalPath + File.separator }.getOrNull()
