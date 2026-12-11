@@ -3,6 +3,9 @@ package com.pawny.network
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.RectF
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
@@ -16,6 +19,7 @@ import android.view.animation.LinearInterpolator
  */
 class PawnyBackdropView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val sceneArt: Bitmap? = BitmapFactory.decodeResource(resources, R.drawable.ic_pawny_crowned_pawn)
     private var phase = 0f
     private var motionEnabled = true
     private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -75,6 +79,22 @@ class PawnyBackdropView(context: Context) : View(context) {
             else -> false
         }
         canvas.drawColor(if (light) 0xFFF4F7FD.toInt() else 0xFF070914.toInt())
+        // The pawn artwork is now a low-contrast full-bleed scene behind every screen,
+        // rather than a repeated thumbnail/topper inside the Home card.
+        sceneArt?.let { art ->
+            val scale = maxOf(w / art.width.toFloat(), h / art.height.toFloat())
+            val drawW = art.width * scale
+            val drawH = art.height * scale
+            val dst = RectF((w - drawW) / 2f, (h - drawH) / 2f, (w + drawW) / 2f, (h + drawH) / 2f)
+            paint.alpha = if (light) 26 else 72
+            canvas.drawBitmap(art, null, dst, paint)
+            paint.alpha = 255
+        }
+        // Scrim keeps text readable while allowing the chess artwork to remain visible.
+        paint.shader = null
+        paint.color = if (light) 0xBFF4F0FA.toInt() else 0xB8070412.toInt()
+        paint.style = Paint.Style.FILL
+        canvas.drawRect(0f, 0f, w, h, paint)
 
         val drift = phase * w * 0.22f
         val violetX = w * 0.18f + drift
