@@ -688,11 +688,11 @@ class MainActivity : ComponentActivity() {
     private fun shape(color:Int,radius:Int) = GradientDrawable().apply { setColor(color); cornerRadius = dp(radius).toFloat() }
     private fun glassShape() = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
-        if (lightTheme) intArrayOf(0xC8FFFFFF.toInt(), 0xA8F0ECFA.toInt(), 0xC8E8E2F5.toInt())
-        else intArrayOf(0xA92D1D43.toInt(), 0x85120D1D.toInt(), 0xA926173D.toInt())
+        if (lightTheme) intArrayOf(0xE8FFFFFF.toInt(), 0xD9F7F3FF.toInt(), 0xE0EDE5FF.toInt())
+        else intArrayOf(0xD43F2B5D.toInt(), 0xC51B1230.toInt(), 0xD33A235B.toInt())
     ).apply {
         cornerRadius = dp(27).toFloat()
-        setStroke(dp(1), if (lightTheme) 0x665E477F.toInt() else 0x667E5BB5)
+        setStroke(dp(1), if (lightTheme) 0x806B55A0.toInt() else 0x8A9B79D0)
     }
     private fun txt(s:String,size:Float,color:Int,bold:Boolean) = TextView(this).apply {
         text=s; textSize=size; setTextColor(color); includeFontPadding=true
@@ -726,16 +726,16 @@ class MainActivity : ComponentActivity() {
         background=GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             when {
-                primary && lightTheme -> intArrayOf(0xFF8058CE.toInt(),0xFF5D3CB5.toInt())
-                primary -> intArrayOf(0xFF9B6BE8.toInt(),0xFF6038B4.toInt())
-                lightTheme -> intArrayOf(0xBFE8E1F4.toInt(),0xA8D8D0EA.toInt())
-                else -> intArrayOf(0xA93D2A58.toInt(),0x85170F28.toInt())
+                primary && lightTheme -> intArrayOf(0xA98058CE.toInt(),0x885D3CB5.toInt())
+                primary -> intArrayOf(0xA89B6BE8.toInt(),0x876038B4.toInt())
+                lightTheme -> intArrayOf(0x88F4F0FC.toInt(),0x70E5DDF5.toInt())
+                else -> intArrayOf(0x803D2A58.toInt(),0x68170F28.toInt())
             }
         ).apply {
             cornerRadius=dp(18).toFloat()
             setStroke(dp(1),if(lightTheme) 0x554F4770.toInt() else 0x556C5790)
         }
-        minHeight=dp(50); stateListAnimator=null; elevation=dp(3).toFloat()
+        minHeight=dp(50); stateListAnimator=null; elevation=dp(1).toFloat()
         layoutParams=LinearLayout.LayoutParams(-1,dp(51)).apply { bottomMargin=dp(9) }
         setOnClickListener { action() }
     }
