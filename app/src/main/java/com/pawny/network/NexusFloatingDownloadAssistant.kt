@@ -3,6 +3,7 @@ package com.pawny.network
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.Color
+import android.graphics.BitmapFactory
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -10,6 +11,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.ScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.webkit.WebView
@@ -17,6 +20,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 import java.util.Locale
+import java.net.HttpURLConnection
+import java.net.URL
 
 /**
  * In-browser floating assistant. It only offers URLs exposed by the current document;
@@ -27,7 +32,7 @@ class NexusFloatingDownloadAssistant(
     private val host: FrameLayout,
     private val onDownload: (String) -> Unit
 ) {
-    private data class Item(val url: String, val label: String, val kind: String)
+    private data class Item(val url: String, val label: String, val kind: String, val preview: String?)
     private var page: WebView? = null
     private val chip = Button(activity).apply {
         text = "↓"
@@ -120,7 +125,7 @@ class NexusFloatingDownloadAssistant(
                     if (!url.startsWith("https://", true) && !url.startsWith("http://", true)) return@mapNotNull null
                     val uri = android.net.Uri.parse(url)
                     if (uri.host.isNullOrBlank()) return@mapNotNull null
-                    Item(url, obj.optString("label").ifBlank { uri.lastPathSegment ?: uri.host.orEmpty() }, obj.optString("kind", "FILE"))
+                    Item(url, obj.optString("label").ifBlank { uri.lastPathSegment ?: uri.host.orEmpty() }, obj.optString("kind", "FILE"), obj.optString("preview").takeIf { it.startsWith("https://", true) })
                 }.distinctBy { it.url }.take(100)
             }.getOrDefault(emptyList())
             items = found
@@ -134,15 +139,68 @@ class NexusFloatingDownloadAssistant(
             status("No direct downloadable media was exposed by this page. Try a direct file link or the site's own download control.")
             return
         }
-        val labels = items.mapIndexed { index, item ->
-            "${index + 1}. [${item.kind}] ${item.label.take(64)}\n${android.net.Uri.parse(item.url).host}"
-        }.toTypedArray()
-        AlertDialog.Builder(activity)
-            .setTitle("NEXUS • PAGE DOWNLOADS (${items.size})")
-            .setItems(labels) { _, which -> items.getOrNull(which)?.let { onDownload(it.url) } }
+        val scroll = ScrollView(activity)
+        val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), dp(6), dp(12), dp(6)) }
+        items.take(40).forEach { item ->
+            val row = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(6), dp(7), dp(6), dp(7))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(13).toFloat()
+                    setColor(0xFF211B35.toInt())
+                    setStroke(dp(1), 0x553FCEC9)
+                }
+            }
+            val thumb = ImageView(activity).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setBackgroundColor(0xFF35304A.toInt())
+                contentDescription = "${item.kind} preview"
+            }
+            row.addView(thumb, LinearLayout.LayoutParams(dp(76), dp(58)).apply { rightMargin = dp(10) })
+            val details = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+            details.addView(TextView(activity).apply {
+                text = item.label.take(90); textSize = 13f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+            })
+            details.addView(TextView(activity).apply {
+                text = "${item.kind}  •  ${android.net.Uri.parse(item.url).host.orEmpty()}"
+                textSize = 10f; setTextColor(0xFFB9B1D0.toInt()); maxLines = 2
+            })
+            row.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+            row.setOnClickListener { onDownload(item.url) }
+            list.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+            val thumbnailUrl = item.preview ?: if (item.kind.equals("IMAGE", true)) item.url else null
+            if (!thumbnailUrl.isNullOrBlank()) loadThumbnail(thumbnailUrl, thumb)
+        }
+        scroll.addView(list)
+        AlertDialog.Builder(activity).setTitle("NEXUS • PAGE MEDIA (${items.size})").setView(scroll)
             .setNeutralButton("Download all") { _, _ -> items.forEach { onDownload(it.url) } }
-            .setNegativeButton("Close", null)
-            .show()
+            .setNegativeButton("Close", null).show()
+    }
+
+    private fun loadThumbnail(rawUrl: String, target: ImageView) {
+        Thread {
+            val bitmap = runCatching {
+                val connection = URL(rawUrl).openConnection() as HttpURLConnection
+                connection.connectTimeout = 3500
+                connection.readTimeout = 3500
+                connection.instanceFollowRedirects = true
+                connection.setRequestProperty("User-Agent", "PAWNY-NEXUS/2.9")
+                connection.connect()
+                val length = connection.contentLengthLong
+                if (connection.responseCode !in 200..299 || length > 2L * 1024L * 1024L) {
+                    connection.disconnect()
+                    null
+                } else {
+                    val decoded = connection.inputStream.use { BitmapFactory.decodeStream(it) }
+                    connection.disconnect()
+                    decoded
+                }
+            }.getOrNull()
+            if (bitmap != null) activity.runOnUiThread {
+                if (!activity.isFinishing && target.isAttachedToWindow) target.setImageBitmap(bitmap)
+            }
+        }.apply { isDaemon = true; name = "pawny-media-thumbnail" }.start()
     }
 
     private fun status(message: String) {
@@ -166,34 +224,38 @@ class NexusFloatingDownloadAssistant(
         private val SCAN_SCRIPT = """
             (function() {
               const out = new Map();
-              const add = (raw, label, kind) => {
+              const pageName = (document.title || location.hostname || 'Web media').trim().slice(0, 90);
+              const textOf = el => ((el && (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.textContent)) || '').replace(/\\s+/g, ' ').trim().slice(0, 90);
+              const add = (raw, label, kind, preview) => {
                 try {
                   if (!raw) return;
                   const u = new URL(raw, document.baseURI);
                   if (!['http:', 'https:'].includes(u.protocol)) return;
-                  if (/^(blob:|data:)/i.test(raw) || /\.m3u8?(?:$|[?#])|\.mpd(?:$|[?#])/i.test(u.href)) return;
-                  if (u.origin === location.origin && u.pathname.startsWith('/')) {}
-                  const key = u.href;
-                  if (!out.has(key)) out.set(key, {url:key, label:(label || u.pathname.split('/').pop() || u.hostname), kind});
+                  if (/^(blob:|data:)/i.test(raw) || /\\.m3u8?(?:$|[?#])|\\.mpd(?:$|[?#])/i.test(u.href)) return;
+                  if (!out.has(u.href)) out.set(u.href, {url:u.href, label:(label || u.pathname.split('/').pop() || pageName), kind, preview:preview || null});
                 } catch (_) {}
               };
-              document.querySelectorAll('a[href], area[href]').forEach(a => {
+              document.querySelectorAll('a[href], area[href]').forEach((a, i) => {
                 const href = a.href || '';
                 const downloadName = a.getAttribute('download') || '';
-                const name = downloadName || a.innerText || a.getAttribute('aria-label') || '';
+                const parsed = (() => { try { return new URL(href, location.href); } catch (_) { return null; } })();
+                const name = downloadName || textOf(a) || a.querySelector('img')?.alt || parsed?.pathname.split('/').pop() || pageName + ' • file ' + (i + 1);
                 const fileLike = /\\.(?:mp4|m4v|mov|webm|mkv|avi|mp3|m4a|aac|wav|flac|ogg|opus|jpg|jpeg|png|gif|webp|avif|svg|pdf|doc|docx|xls|xlsx|ppt|pptx|zip|rar|7z|apk|txt|csv|epub|iso)(?:$|[?#])/i.test(href);
-                if (downloadName || fileLike) add(href, name, 'FILE');
+                if (downloadName || fileLike) add(href, name, 'FILE', a.querySelector('img')?.currentSrc || null);
               });
-              document.querySelectorAll('video, audio').forEach(el => {
-                add(el.currentSrc || el.src, el.getAttribute('title') || (el.tagName === 'VIDEO' ? 'Video' : 'Audio'), el.tagName);
-                if (el.poster) add(el.poster, 'Video poster', 'IMAGE');
-                el.querySelectorAll('source[src]').forEach(s => add(s.src, s.type || 'Media source', 'MEDIA'));
+              document.querySelectorAll('video, audio').forEach((el, i) => {
+                const label = textOf(el) || textOf(el.closest('[aria-label], [title]')) || pageName + ' • ' + (el.tagName === 'VIDEO' ? 'Video ' : 'Audio ') + (i + 1);
+                const poster = el.poster || null;
+                add(el.currentSrc || el.src, label, el.tagName, poster);
+                if (poster) add(poster, label + ' • preview image', 'IMAGE', poster);
+                el.querySelectorAll('source[src]').forEach((source, j) => add(source.src, label + ' • source ' + (j + 1), source.type || 'MEDIA', poster));
               });
-              document.querySelectorAll('img[src], img[srcset], picture source[srcset]').forEach(el => {
-                add(el.currentSrc || el.src || (el.srcset || '').split(',')[0]?.trim().split(' ')[0], el.alt || 'Image', 'IMAGE');
+              document.querySelectorAll('img[src], img[srcset], picture source[srcset]').forEach((el, i) => {
+                const label = el.alt || textOf(el.closest('a, button, figure')) || pageName + ' • image ' + (i + 1);
+                add(el.currentSrc || el.src || (el.srcset || '').split(',')[0]?.trim().split(' ')[0], label, 'IMAGE', el.currentSrc || el.src || null);
               });
-              document.querySelectorAll('meta[property="og:video"], meta[property="og:audio"], meta[property="og:image"], meta[name="twitter:image"], meta[name="twitter:player:stream"]').forEach(m => add(m.content, m.getAttribute('property') || m.name || 'Page media', 'META'));
-              document.querySelectorAll('link[rel="download"][href]').forEach(l => add(l.href, l.title || 'Download', 'FILE'));
+              document.querySelectorAll('meta[property="og:video"], meta[property="og:audio"], meta[property="og:image"], meta[name="twitter:image"], meta[name="twitter:player:stream"]').forEach(m => add(m.content, pageName + ' • ' + (m.getAttribute('property') || m.name || 'media'), 'META', document.querySelector('meta[property="og:image"]')?.content || null));
+              document.querySelectorAll('link[rel="download"][href]').forEach(l => add(l.href, textOf(l) || pageName + ' • download', 'FILE', null));
               return JSON.stringify(Array.from(out.values()).slice(0, 100));
             })();
         """.trimIndent()
