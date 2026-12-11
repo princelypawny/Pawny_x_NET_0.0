@@ -1,13 +1,26 @@
-# PAWNY X NETWORK 2.9.2 release checklist
+# PAWNY X NETWORK 3.2.0 release checklist
 
 ## Automated CI
 - [ ] Unit tests pass.
 - [ ] Debug APK assembles and verifies.
 - [ ] Signed release APK assembles using the existing user-owned keystore.
-- [ ] Both APKs report application ID `com.pawny.network`, version code `216`, version name `2.9.2`.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `219`, version name `3.2.0`.
 - [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
 - [ ] SHA-256 checksums are generated and published for both APKs.
 - [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
+
+## 3.2.0 downloader and visual acceptance
+- [ ] yt-dlp stable update succeeds on a normal network; installed version is re-read and displayed after update.
+- [ ] Simulated/transient updater failure leaves the existing extractor usable and reports failure without claiming an update.
+- [ ] TikTok links that require curl-cffi are identified as an Android runtime limitation, not reported as a successful extraction.
+- [ ] Change the input URL while analysis is running; stale analysis must never enable Download for the new URL.
+- [ ] Analysis failure never leaves a stale Download action enabled.
+- [ ] WorkManager shows PREPARING before byte-transfer progress; 0% is not labelled as an active download.
+- [ ] A metadata-only/empty-output job fails; it cannot report Download complete.
+- [ ] A job cannot mistake a previous job's file for its own output.
+- [ ] Failed MediaStore publication reports failure and preserves the private recovery copy.
+- [ ] Test the brighter liquid-glass surfaces, more visible ambient artwork, transparent purple buttons, and light/dark/system themes on target Android 11 hardware.
+- [ ] Verify text contrast, button disabled states, animations, scrolling and battery use after the brighter visual treatment.
 
 ## Update compatibility
 - [ ] Install the signed release APK over the currently installed PAWNY X NETWORK release without uninstalling.
