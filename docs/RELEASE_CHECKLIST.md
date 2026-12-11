@@ -1,10 +1,10 @@
-# PAWNY X NETWORK 2.9.0 release checklist
+# PAWNY X NETWORK 2.9.1 release checklist
 
 ## Automated CI
 - [ ] Unit tests pass.
 - [ ] Debug APK assembles and verifies.
 - [ ] Signed release APK assembles using the existing user-owned keystore.
-- [ ] Both APKs report application ID `com.pawny.network`, version code `214`, version name `2.9.0`.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `215`, version name `2.9.1`.
 - [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
 - [ ] SHA-256 checksums are generated and published for both APKs.
 - [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
@@ -66,3 +66,12 @@
 - [ ] HTTPS egress check displays the current route's public IP transiently and never stores it.
 - [ ] Manual reconnect is available only for PAWNY's own active WireGuard tunnel and reports failures clearly.
 - [ ] History scheduler runs only while MainActivity is started and is removed in onStop/onDestroy.
+
+
+## 2.9.1 media storage acceptance
+- [ ] On Android 11, download a video and confirm it appears in Files and the Movies/PAWNY X NETWORK collection.
+- [ ] Download an image and confirm it appears in Gallery/Photos and Pictures/PAWNY X NETWORK.
+- [ ] Download audio and confirm it appears in Music/PAWNY X NETWORK.
+- [ ] Download a PDF and confirm it appears in Download/PAWNY X NETWORK.
+- [ ] Confirm the app requests no all-files or broad storage permission.
+- [ ] Confirm Android 8/9 fallback remains app-specific and does not crash when legacy storage permission is absent.

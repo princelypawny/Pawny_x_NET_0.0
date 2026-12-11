@@ -636,10 +636,14 @@ class NexusBrowserActivity : Activity() {
                 .setAllowedOverRoaming(false)
                 .apply {
                     if (!mimeType.isNullOrBlank()) setMimeType(mimeType)
-                    // Save into public, media-indexed collections so completed files surface
-                    // in Gallery, Photos, Music players and Android's Downloads collection.
-                    setDestinationInExternalPublicDir(mediaDirectory, publicRelativePath)
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) allowScanningByMediaScanner()
+                    // Android 10+ scoped storage supports public media collections without
+                    // broad storage permission. Older Android versions stay app-specific so
+                    // downloads never fail because an unrequested legacy storage permission is absent.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        setDestinationInExternalPublicDir(mediaDirectory, publicRelativePath)
+                    } else {
+                        setDestinationInExternalFilesDir(this@NexusBrowserActivity, Environment.DIRECTORY_DOWNLOADS, filename)
+                    }
                 }
             if (!userAgent.isNullOrBlank()) request.addRequestHeader("User-Agent", userAgent)
             request.addRequestHeader("Referer", web.url ?: url)

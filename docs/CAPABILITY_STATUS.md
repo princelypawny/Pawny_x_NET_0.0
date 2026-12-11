@@ -1,4 +1,4 @@
-# PAWNY X NETWORK — Capability status (2.8.0)
+# PAWNY X NETWORK — Capability status (2.9.1)
 
 This document separates implemented source behaviour from limits and real-device release gates.
 
@@ -18,7 +18,7 @@ This document separates implemented source behaviour from limits and real-device
 - Gaming Mode selected app, session timer, keep-screen-awake while PAWNY is foreground, and optional Priority DND with saved previous filter and restoration attempt.
 - VPN Super launch helper where Android package visibility permits, and Android active VPN transport detection.
 - Compact Home / Boost / Nexus / Security navigation, animated crowned-pawn hero, animated violet-cyan ambient network backdrop with visibility-aware pause, persistent motion toggle, system / light / dark appearance selection, and redesigned crowned-pawn adaptive launcher icon.
-- Nexus browser toolbar with back / forward / home / reload, tab management, overflow menu, bookmarks, history, desktop-site request, clear-browsing-data control, direct public-media download action, and device Downloads folder integration.
+- Nexus browser toolbar with back / forward / home / reload, tab management, overflow menu, bookmarks, history, desktop-site request, clear-browsing-data control, direct public-media download action, queue/retry/cancel, and Android Download Manager integration. On Android 10+, MIME/extension-aware downloads route into public Movies, Pictures, Music or Download collections under a PAWNY X NETWORK subfolder; Android 8/9 use app-specific external storage to avoid unrequested legacy storage permissions.
 - Download policy unit tests reject insecure URLs, credentials in URLs, blob streams, segmented playlists and unsupported file types.
 
 - Shared social URLs are accepted by Nexus. Only normal public HTTPS download responses are downloaded; no DRM, login, private stream, blob URL or platform restriction bypass.
@@ -64,3 +64,11 @@ Require green CI, a verified signed release APK, a same-key in-place update test
 - User-triggered HTTPS egress check queries a public-IP endpoint through the current default route and displays the response transiently; it does not persist the address or prove DNS/IPv6 leak protection.
 - Manual reconnect is available for PAWNY's own active WireGuard tunnel only. It does not control or reconnect the separate VPN Super app.
 - Network history sampling is scheduled while MainActivity is started and stopped in onStop; the ambient animator also pauses when the Activity is not visible.
+
+
+## 2.9.1 download storage
+- Video, image and audio files are routed by MIME type or recognized filename/URL extension into Android public media collections on Android 10+.
+- Documents and unknown files are routed to the public Download collection.
+- The Android 11 target path uses scoped storage and does not request MANAGE_EXTERNAL_STORAGE or broad READ/WRITE storage permissions.
+- Android 8/9 use app-specific external storage because public-folder writes require legacy runtime storage permission; this fallback avoids a surprise permission prompt.
+- Unit tests cover MIME-first and extension-based classification, including opaque filenames.

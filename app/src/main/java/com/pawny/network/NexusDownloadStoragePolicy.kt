@@ -11,10 +11,11 @@ object NexusDownloadStoragePolicy {
 
     fun directoryFor(url: String?, filename: String?, mimeType: String?): String {
         val mime = mimeType?.substringBefore(';')?.trim()?.lowercase(Locale.US).orEmpty()
+        val knownExtensions = imageExtensions + videoExtensions + audioExtensions
         val ext = sequenceOf(filename, url?.let { runCatching { URI(it).path }.getOrNull() })
             .filterNotNull()
             .map { it.substringAfterLast('/', it).substringAfterLast('.', "").lowercase(Locale.US) }
-            .firstOrNull { it.isNotBlank() }.orEmpty()
+            .firstOrNull { it in knownExtensions }.orEmpty()
         return when {
             mime.startsWith("image/") || ext in imageExtensions -> "Pictures"
             mime.startsWith("video/") || ext in videoExtensions -> "Movies"
