@@ -198,14 +198,14 @@ class PawnyToolsActivity : Activity() {
 
     private fun message(value:String){AlertDialog.Builder(this).setTitle("PAWNY TOOLS").setMessage(value).setPositiveButton("OK",null).show()}
     private fun surface()=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        if(light)intArrayOf(0xEFFFFFFF.toInt(),0xEDEFE8F8.toInt())else intArrayOf(0xE92D1D43.toInt(),0xE9120D1D.toInt()))
+        if(light)intArrayOf(0xE8FFFFFF.toInt(),0xD9F7F3FF.toInt())else intArrayOf(0xD43F2B5D.toInt(),0xC51B1230.toInt()))
         .apply{cornerRadius=dp(18).toFloat();setStroke(dp(1),0x557E5BB5)}
     private fun panelColor()=if(light)Color.WHITE else Color.rgb(53,39,73)
     private fun text(value:String,size:Float,color:Int,bold:Boolean)=TextView(this).apply{text=value;textSize=size;setTextColor(color);if(bold)typeface=android.graphics.Typeface.DEFAULT_BOLD}
     private fun button(label:String,color:Int,click:()->Unit)=android.widget.Button(this).apply{
         text=label;textSize=11f;isAllCaps=false;setTextColor(ink)
         background=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            if(color==accent)intArrayOf(0xFF8D5BEA.toInt(),0xFF5B35A7.toInt())else if(light)intArrayOf(0xFFEDE7F7.toInt(),0xFFDED4F0.toInt())else intArrayOf(0xFF4A326A.toInt(),0xFF251936.toInt()))
+            if(color==accent)intArrayOf(0xA88D5BEA.toInt(),0x875B35A7.toInt())else if(light)intArrayOf(0x88F4F0FC.toInt(),0x70E5DDF5.toInt())else intArrayOf(0x803D2A58.toInt(),0x68170F28.toInt()))
             .apply{cornerRadius=dp(13).toFloat();setStroke(dp(1),0x557E5BB5)}
         stateListAnimator=null;setOnClickListener{click()}
     }
