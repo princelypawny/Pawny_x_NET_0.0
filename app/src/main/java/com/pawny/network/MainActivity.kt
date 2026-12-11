@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
     private val lightTheme: Boolean
         get() = when (themeMode) {
             "light" -> true
-            "system" -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+            "system" -> (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES
             else -> false
         }
     private val bg: Int get() = if (lightTheme) Color.rgb(244,247,253) else Color.rgb(7,9,20)
