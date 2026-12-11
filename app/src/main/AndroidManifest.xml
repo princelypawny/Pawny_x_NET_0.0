@@ -42,6 +42,7 @@
         </activity>
         <activity android:name=".CrossAppBoostActivity" android:exported="false" />
         <activity android:name=".PawnyToolsActivity" android:exported="false" />
+        <activity android:name=".PawnyMediaHubActivity" android:exported="false" />
         <activity android:name=".NexusBrowserActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
