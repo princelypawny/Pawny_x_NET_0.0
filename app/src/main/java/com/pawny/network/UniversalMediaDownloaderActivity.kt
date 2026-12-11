@@ -125,6 +125,7 @@ class UniversalMediaDownloaderActivity : Activity() {
         card.addView(cancel, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
         root.addView(card)
 
+        root.addView(button("OPEN-SOURCE LICENCES", panel) { showLicences() }, LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(10) })
         val queue = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(14), dp(15), dp(14))
@@ -264,6 +265,16 @@ class UniversalMediaDownloaderActivity : Activity() {
 
     private fun historyText(): String = prefs.getString("history", null)
         ?: "No downloads yet. Completed and failed extractor attempts will appear here."
+
+    private fun showLicences() {
+        val licence = runCatching { assets.open("GPL-3.0.txt").bufferedReader().use { it.readText() } }
+            .getOrElse { "GPL-3.0 license text is available in the PAWNY source repository at COPYING.GPL-3.0." }
+        val notice = "PAWNY includes the yt-dlp Android wrapper and FFmpeg module under GPL-3.0. The bundled yt-dlp project is Unlicensed. Distribution of the combined app may require GPLv3 source and notice compliance. See THIRD_PARTY_NOTICES.md in the source repository.\n\n"
+        val body = TextView(this).apply { text = notice + licence; textSize = 10f; setTextColor(ink); setPadding(dp(12), dp(10), dp(12), dp(10)) }
+        val scroll = ScrollView(this).apply { addView(body) }
+        AlertDialog.Builder(this).setTitle("OPEN-SOURCE SOFTWARE • GPLv3").setView(scroll)
+            .setPositiveButton("Close", null).show()
+    }
 
     private fun showHistory() {
         AlertDialog.Builder(this).setTitle("PAWNY DOWNLOAD HISTORY").setMessage(historyText())
