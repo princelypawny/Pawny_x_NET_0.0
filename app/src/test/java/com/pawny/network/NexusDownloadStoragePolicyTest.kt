@@ -18,6 +18,8 @@ class NexusDownloadStoragePolicyTest {
     }
     @Test fun resolvesExtensionlessAndBinNamesFromMimeType() {
         assertEquals("video.mp4", NexusDownloadStoragePolicy.filenameFor("https://cdn.example/media?id=7", null, "video/mp4"))
+        assertEquals("image.webp", NexusDownloadStoragePolicy.filenameFor("https://cdn.example/media?id=8", null, "image/webp"))
+        assertEquals("audio.mp3", NexusDownloadStoragePolicy.filenameFor("https://cdn.example/media?id=9", null, "audio/mpeg"))
         assertEquals("file.webp", NexusDownloadStoragePolicy.filenameFor("https://cdn.example/file.bin", null, "image/webp"))
         assertEquals("final-name.mp4", NexusDownloadStoragePolicy.filenameFor("https://cdn.example/file", "attachment; filename=final-name", "video/mp4"))
     }
