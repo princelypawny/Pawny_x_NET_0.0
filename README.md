@@ -1,4 +1,4 @@
-# PAWNY X NETWORK — ENGINE 2.6.0
+# PAWNY X NETWORK — ENGINE 2.6.1
 
 Android network-intelligence app for Android 8.0+ (API 26+). The product is a network diagnostics and supported local adaptation app; VPN is an optional protection layer.
 
@@ -16,7 +16,7 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 
 ## Update compatibility
 - Stable application ID: `com.pawny.network`.
-- Current version: `2.6.0`, version code `210` (higher than 2.4.0 / 207).
+- Current version: `2.6.1`, version code `211` (higher than 2.4.0 / 207).
 - The release workflow uses the existing user-owned `PAWNY_RELEASE_*` GitHub secrets and does not generate a new signing key.
 - To update an installed release, install the new `app-release.apk` over the existing app. Do not uninstall first: a normal signed update retains app-private settings and encrypted VPN profiles.
 - Android rejects an update if the signing certificate differs, or if the new version code is lower. If installation reports an update/signature conflict, stop and inspect the installed app's signing certificate; do not clear app data as a workaround.
@@ -33,7 +33,7 @@ GitHub Actions runs unit tests, assembles both APK variants, verifies the applic
 - WireGuard userspace VPN backend and up to 20 named encrypted profiles in Android Keystore-backed storage.
 - Gaming Mode with keep-screen-awake while PAWNY is foreground and optional user-authorized Priority DND with previous-setting restoration.
 
-- Shared TikTok / Instagram / other social links open inside Nexus. Direct public HTTPS media files can be downloaded to the device Downloads folder, with a media-download action, progress/status list, open-file action and retry for failures. DRM, private, login-gated, blob-based, segmented and platform-restricted streams are not extracted or bypassed.
+- Shared TikTok / Instagram / other social links open inside Nexus. The movable edge-mounted Nexus Download Assistant scans the active page for exposed video, audio, image, document, archive and direct file links, then lets users download individual items or queue all detected items. Downloads use Android Download Manager, retain browser cookies and referrer where available, allow metered networks, report progress/status, and support retry and opening completed files. Android scoped storage is used; Android 11+ does not require broad all-files access to save into Downloads. Android 13+ notification permission is requested for download notifications. DRM, private, login-gated, blob-based, segmented and platform-restricted streams are not extracted or bypassed.
 
 ## Honest platform limits
 - Android does not let an ordinary app boost radio signal, reserve carrier bandwidth, shape another app's traffic, kill arbitrary background apps, or force a Wi-Fi/mobile handover.
