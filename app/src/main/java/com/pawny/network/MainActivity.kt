@@ -36,6 +36,14 @@ import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
     private val worker = Executors.newSingleThreadExecutor()
+    private val historyHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val historyRecorder = object : Runnable {
+        override fun run() {
+            if (isFinishing || isDestroyed) return
+            worker.execute { recordNetworkHistory() }
+            historyHandler.postDelayed(this, NetworkHistoryPolicy.MIN_INTERVAL_MS)
+        }
+    }
     private lateinit var status: TextView
     private lateinit var permissionsStatus: TextView
     private lateinit var vpnStatus: TextView
@@ -876,6 +884,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        historyHandler.removeCallbacks(historyRecorder)
+        historyHandler.post(historyRecorder)
         backdrop?.setMotionEnabled(getSharedPreferences("pawny_visuals", MODE_PRIVATE).getBoolean("motion_enabled", true))
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         if (networkCallback == null) {
@@ -893,6 +903,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        historyHandler.removeCallbacks(historyRecorder)
         backdrop?.setMotionEnabled(false)
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
         networkCallback?.let { callback -> runCatching { cm.unregisterNetworkCallback(callback) } }
@@ -906,5 +917,5 @@ class MainActivity : ComponentActivity() {
         if (::permissionsStatus.isInitialized) permissionsStatus.text = permissionSummary()
         if (::engine.isInitialized) refreshDashboard()
     }
-    override fun onDestroy() { backdrop?.setMotionEnabled(false); worker.shutdown(); super.onDestroy() }
+    override fun onDestroy() { historyHandler.removeCallbacks(historyRecorder); backdrop?.setMotionEnabled(false); worker.shutdown(); super.onDestroy() }
 }
