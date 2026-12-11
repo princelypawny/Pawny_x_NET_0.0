@@ -269,6 +269,7 @@ class NexusBrowserActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             settings.loadsImagesAutomatically = imagesEnabled
             settings.safeBrowsingEnabled = true
             settings.allowFileAccess = false
