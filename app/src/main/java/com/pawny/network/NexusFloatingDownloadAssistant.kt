@@ -81,7 +81,10 @@ class NexusFloatingDownloadAssistant(
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!dragging) view.performClick()
+                    if (dragging) {
+                        val maxX = (host.width - view.width - dp(5)).coerceAtLeast(0).toFloat()
+                        view.animate().translationX(if (kotlin.math.abs(view.translationX) > maxX / 2f) -maxX else 0f).setDuration(140L).start()
+                    } else view.performClick()
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> true
@@ -122,7 +125,7 @@ class NexusFloatingDownloadAssistant(
             }.getOrDefault(emptyList())
             items = found
             chip.text = if (found.isEmpty()) "↓" else "↓\n${found.size}"
-            if (showPicker) showItems() else if (found.isNotEmpty()) status("${found.size} downloadable item(s) found on this page. Tap the floating arrow to review.")
+            if (showPicker) showItems()
         }
     }
 
