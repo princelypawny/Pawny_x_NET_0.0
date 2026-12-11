@@ -27,6 +27,7 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.Executors
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -213,7 +214,9 @@ class UniversalMediaDownloaderActivity : Activity() {
         activeWorkId = request.id
         setBusy(true)
         details.text = "Queued in Android's persistent download worker. You can leave this screen while the notification tracks progress."
-        WorkManager.getInstance(applicationContext).enqueue(request)
+        WorkManager.getInstance(applicationContext)
+            .beginUniqueWork("pawny-media-queue", ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+            .enqueue()
         WorkManager.getInstance(this).getWorkInfoByIdLiveData(request.id).observe(this) { info ->
             if (info == null || isFinishing || isDestroyed) return@observe
             when (info.state) {
