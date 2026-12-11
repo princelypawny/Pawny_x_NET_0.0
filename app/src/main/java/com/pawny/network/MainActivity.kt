@@ -717,7 +717,7 @@ class MainActivity : ComponentActivity() {
             } finally { connection.disconnect() }
         }
         show(result.fold(
-            { ip -> "VPN EGRESS CHECK\\nAndroid VPN transport: " + if (vpnTransport) "detected" else "not detected" +
+            { ip -> "VPN EGRESS CHECK\\nAndroid VPN transport: " + (if (vpnTransport) "detected" else "not detected") +
                 "\\nCurrent public egress IP: " + ip +
                 "\\n\\nThis confirms HTTPS egress through the device's current default route. It does not prove DNS or IPv6 leak protection, remote peer handshake age, or VPN ownership." },
             { error -> "VPN egress check failed: " + (error.message ?: error.javaClass.simpleName) +
