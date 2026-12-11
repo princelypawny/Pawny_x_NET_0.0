@@ -69,7 +69,9 @@ class PawnyBackdropView(context: Context) : View(context) {
     }
 
 
-    private fun animationsAllowed(): Boolean =\n        android.os.Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()\n
+    private fun animationsAllowed(): Boolean =
+        android.os.Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()
