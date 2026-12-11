@@ -1,0 +1,9 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/pawny_splash_bg" />
+    <item>
+        <bitmap
+            android:src="@drawable/ic_pawny_crowned_pawn"
+            android:gravity="center"
+            android:filter="true" />
+    </item>
+</layer-list>
