@@ -316,7 +316,7 @@ class MainActivity : ComponentActivity() {
         root.addView(boostGroup)
         root.addView(nexusGroup)
         root.addView(securityGroup)
-        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.7.0\nBuilt for Android 8.0+",10f,muted,false).apply {
+        root.addView(txt("PAWNY X NETWORK  •  VERSION 2.8.0\nBuilt for Android 8.0+",10f,muted,false).apply {
             gravity = Gravity.CENTER; setPadding(0,dp(18),0,dp(4))
         })
         val pageScroll = ScrollView(this).apply {
