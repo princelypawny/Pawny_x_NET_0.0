@@ -88,13 +88,13 @@ jobs:
             BADGING="$("$AAPT" dump badging "$RELEASE_APK" | head -n1)"
             echo "$BADGING"
             [[ "$BADGING" == *"name='com.pawny.network'"* ]]
-            [[ "$BADGING" == *"versionCode='216'"* ]]
-            [[ "$BADGING" == *"versionName='2.9.2'"* ]]
+            [[ "$BADGING" == *"versionCode='217'"* ]]
+            [[ "$BADGING" == *"versionName='3.0.0'"* ]]
             "$APKSIGNER" verify --verbose --print-certs "$RELEASE_APK" | tee release-signature.txt
             grep -q "certificate SHA-256 digest:" release-signature.txt
             mkdir -p release-artifacts
             cp release-signature.txt release-artifacts/
-            printf 'applicationId=com.pawny.network\nversionCode=216\nversionName=2.9.2\n' > release-artifacts/BUILD_INFO.txt
+            printf 'applicationId=com.pawny.network\nversionCode=217\nversionName=3.0.0\n' > release-artifacts/BUILD_INFO.txt
           else
             echo "Signed release APK is missing." >&2
             exit 1
