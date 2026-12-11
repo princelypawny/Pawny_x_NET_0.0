@@ -136,20 +136,23 @@ class MainActivity : ComponentActivity() {
         val nexusGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
         val securityGroup = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = android.view.View.GONE }
 
-        // Animated pawn-reflection artwork anchors the PAWNY identity.
+        // The actual crowned-pawn / fallen-king artwork supplied for PAWNY X NETWORK.
         val hero = card(homeGroup).apply { gravity = Gravity.CENTER_HORIZONTAL }
-        val coreView = NexusCoreView(this)
         val visualsPrefs = getSharedPreferences("pawny_visuals", MODE_PRIVATE)
-        coreView.setMotionEnabled(visualsPrefs.getBoolean("motion_enabled", true))
-        hero.addView(coreView, LinearLayout.LayoutParams(dp(228), dp(228)).apply {
-            gravity = Gravity.CENTER_HORIZONTAL
-            bottomMargin = dp(4)
+        val heroArt = ImageView(this).apply {
+            setImageResource(R.drawable.ic_pawny_crowned_pawn)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = glassShape()
+            clipToOutline = true
+            contentDescription = "PAWNY crowned pawn standing over the fallen golden king on a purple chessboard"
+        }
+        hero.addView(heroArt, LinearLayout.LayoutParams(-1, dp(184)).apply {
+            bottomMargin = dp(8)
         })
         lateinit var motionButton: Button
         motionButton = btn(if (visualsPrefs.getBoolean("motion_enabled", true)) "MOTION: ON" else "MOTION: OFF", panel) {
             val enabled = !visualsPrefs.getBoolean("motion_enabled", true)
             visualsPrefs.edit().putBoolean("motion_enabled", enabled).apply()
-            coreView.setMotionEnabled(enabled)
             backdrop?.setMotionEnabled(enabled)
             motionButton.text = if (enabled) "MOTION: ON" else "MOTION: OFF"
         }
