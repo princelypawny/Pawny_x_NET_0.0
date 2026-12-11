@@ -2,6 +2,7 @@ package com.pawny.network
 
 import android.Manifest
 import android.app.AlertDialog
+import androidx.core.app.NotificationManagerCompat
 import android.content.Intent
 import android.net.Uri
 import android.net.ConnectivityManager
@@ -170,7 +171,7 @@ class MainActivity : ComponentActivity() {
         permissions.addView(section("ANDROID PERMISSIONS","You stay in control • grant only what you use"))
         permissionsStatus = txt(permissionSummary(),12f,muted,false).apply { setPadding(0,dp(5),0,dp(8)) }
         permissions.addView(permissionsStatus)
-        permissions.addView(btn("Allow notifications",accent) { requestNotificationPermission() })
+        permissions.addView(btn(if (Build.VERSION.SDK_INT >= 33) "Notification permission" else "App notification settings",accent) { requestNotificationPermission() })
         permissions.addView(btn("Allow SIM and carrier details",panel) {
             if (ContextCompat.checkSelfPermission(this,Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED)
                 show("SIM and carrier permission is already granted.\n\n" + NetworkMonitor.report(this))
@@ -382,36 +383,55 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun permissionSummary(): String {
-        val notifications = Build.VERSION.SDK_INT < 33 ||
+        val notifications = if (Build.VERSION.SDK_INT >= 33) {
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else NotificationManagerCompat.from(this).areNotificationsEnabled()
         val phone = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
         val dnd = runCatching { gaming.hasNotificationPolicyAccess() }.getOrDefault(false)
         val batteryExempt = runCatching {
             (getSystemService(POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(packageName)
         }.getOrDefault(false)
-        return "Notifications: ${if (notifications) "Allowed" else "Not allowed"}  •  SIM details: ${if (phone) "Allowed" else "Optional"}\n" +
-            "Gaming DND: ${if (dnd) "Allowed" else "Not allowed"}  •  Battery optimization exemption: ${if (batteryExempt) "Granted" else "System managed"}"
+        return "Notifications: ${if (notifications) "Allowed" else "Disabled"}  •  SIM details: ${if (phone) "Allowed" else "Not granted (optional)"}\n" +
+            "Gaming DND: ${if (dnd) "Allowed" else "Not granted"}  •  Battery: ${if (batteryExempt) "Unrestricted (user allowed)" else "Optimized (recommended)"}"
     }
 
     private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT < 33) {
-            show("This Android version does not require a runtime notification permission.")
-        } else if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-            show("Notification permission is already granted.")
-        } else {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            openNotificationSettings()
         }
     }
 
+    private fun openNotificationSettings() {
+        val appIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        runCatching { startActivity(appIntent) }.onFailure { openAppPermissionSettings() }
+    }
+
     private fun openAppPermissionSettings() {
-        runCatching {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
-        }.onFailure { show("Open Android Settings → Apps → PAWNY X NETWORK → Permissions.") }
+        val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        runCatching { startActivity(appDetails) }.onFailure {
+            runCatching { startActivity(Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS)) }
+                .onFailure { show("Open Android Settings → Apps → PAWNY X NETWORK → Permissions.") }
+        }
     }
 
     private fun openBatterySettings() {
-        runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
-            .onFailure { show("Open Android Settings → Apps → PAWNY X NETWORK → Battery. Keep system battery protection enabled unless background monitoring is being interrupted.") }
+        val power = getSystemService(POWER_SERVICE) as PowerManager
+        if (power.isIgnoringBatteryOptimizations(packageName)) {
+            show("PAWNY is already unrestricted. No further battery permission is needed.")
+            return
+        }
+        // Explicit user action only: Android 11 can show the package-specific system prompt.
+        val request = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            Uri.parse("package:$packageName"))
+        runCatching { startActivity(request) }.onFailure {
+            val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            runCatching { startActivity(details) }.onFailure {
+                show("Open Android Settings → Apps → PAWNY X NETWORK → Battery. Optimized mode is recommended unless background monitoring is being interrupted.")
+            }
+        }
     }
 
     private fun runNetworkOptimizer() = worker.execute {
