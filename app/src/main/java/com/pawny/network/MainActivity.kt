@@ -728,29 +728,65 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkVpnEgress() = worker.execute {
-        show("Checking current default-route HTTPS egress. The public IP is displayed only and is not saved.")
+        show("Checking current VPN route, DNS configuration, IPv6 reachability and WireGuard peer counters. Nothing is stored.")
         val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
-        val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+        val active = cm.activeNetwork
+        val caps = active?.let { cm.getNetworkCapabilities(it) }
+        val link = active?.let { cm.getLinkProperties(it) }
         val vpnTransport = caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
-        val result = runCatching {
-            val connection = java.net.URL("https://api.ipify.org").openConnection() as javax.net.ssl.HttpsURLConnection
-            connection.connectTimeout = 6000
-            connection.readTimeout = 6000
+        val dnsServers = link?.dnsServers.orEmpty().mapNotNull { it.hostAddress }.distinct()
+        val ipv6Configured = link?.linkAddresses.orEmpty().any { it.address is java.net.Inet6Address }
+        val ipv6DefaultRoute = link?.routes.orEmpty().any {
+            it.destination.address is java.net.Inet6Address && it.destination.prefixLength == 0
+        }
+        fun publicIp(url: String, requireV6: Boolean): String? = runCatching {
+            val connection = java.net.URL(url).openConnection() as javax.net.ssl.HttpsURLConnection
+            connection.connectTimeout = 4500
+            connection.readTimeout = 4500
             connection.requestMethod = "GET"
             connection.useCaches = false
             try {
                 val ip = connection.inputStream.bufferedReader().use { it.readText().trim() }
                 require(Regex("^[0-9a-fA-F:.]{3,45}$").matches(ip)) { "Unexpected public-IP response" }
+                if (requireV6) require(ip.contains(':')) { "Endpoint did not return an IPv6 address" }
                 ip
             } finally { connection.disconnect() }
+        }.getOrNull()
+        val ipv4 = publicIp("https://api.ipify.org", false)
+        val ipv6 = if (ipv6Configured || ipv6DefaultRoute) publicIp("https://api6.ipify.org", true) else null
+        val peers = runCatching { engine.peerHealth() }.getOrDefault(emptyList())
+        val peerReport = if (peers.isEmpty()) {
+            "WireGuard peers: no live peer counters available (tunnel down, no configured peers, or backend unavailable)."
+        } else buildString {
+            append("WIREGUARD PEER HEALTH • ").append(peers.size).append(" peer(s)\n")
+            peers.forEachIndexed { index, peer ->
+                val age = if (peer.latestHandshakeEpochMillis <= 0L) "Never recorded"
+                    else ((System.currentTimeMillis() - peer.latestHandshakeEpochMillis).coerceAtLeast(0L) / 1000L).let { seconds ->
+                        when {
+                            seconds < 60L -> "${seconds}s ago"
+                            seconds < 3600L -> "${seconds / 60L}m ago"
+                            else -> "${seconds / 3600L}h ${(seconds % 3600L) / 60L}m ago"
+                        }
+                    }
+                append("Peer ").append(index + 1).append(" • last handshake ").append(age)
+                    .append(" • RX ").append(AppTrafficMonitor.formatBytes(peer.receivedBytes))
+                    .append(" • TX ").append(AppTrafficMonitor.formatBytes(peer.transmittedBytes)).append("\n")
+            }
         }
-        show(result.fold(
-            { ip -> "VPN EGRESS CHECK\nAndroid VPN transport: " + (if (vpnTransport) "detected" else "not detected") +
-                "\nCurrent public egress IP: " + ip +
-                "\n\nThis confirms HTTPS egress through the device's current default route. It does not prove DNS or IPv6 leak protection, remote peer handshake age, or VPN ownership." },
-            { error -> "VPN egress check failed: " + (error.message ?: error.javaClass.simpleName) +
-                "\nCheck the connection and retry. No public IP was stored." }
-        ))
+        val dnsResult = runCatching { DnsProbe.run() }.getOrNull()
+        val report = buildString {
+            append("ROUTE & VPN SECURITY CHECK\n\n")
+            append("Android VPN transport: ").append(if (vpnTransport) "detected" else "not detected").append("\n")
+            append("IPv4 public egress: ").append(ipv4 ?: "Unavailable").append("\n")
+            append("IPv6 configured: ").append(if (ipv6Configured) "yes" else "no").append("\n")
+            append("IPv6 default route: ").append(if (ipv6DefaultRoute) "yes" else "no").append("\n")
+            append("IPv6 public egress: ").append(ipv6 ?: if (ipv6Configured || ipv6DefaultRoute) "Unreachable / blocked" else "No active IPv6 route").append("\n")
+            append("Configured DNS servers: ").append(dnsServers.takeIf { it.isNotEmpty() }?.joinToString() ?: "Unavailable").append("\n\n")
+            append(peerReport).append("\n")
+            append(dnsResult?.asText() ?: "System DNS query test unavailable.")
+            append("\n\nPublic IPs are transient diagnostics and are not saved. DNS server configuration and a successful DNS query do not prove absence of DNS leaks; compare results with and without the PAWNY tunnel. IPv6 reachability is tested separately and does not by itself prove leak protection.")
+        }
+        show(report)
     }
 
     private fun reconnectWireGuard() = worker.execute {
