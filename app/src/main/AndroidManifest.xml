@@ -25,7 +25,21 @@
         android:label="@string/app_name"
         android:usesCleartextTraffic="false"
         android:theme="@style/AppTheme">
-        <activity android:name=".UniversalMediaDownloaderActivity" android:exported="true">\n            <intent-filter>\n                <action android:name="android.intent.action.SEND" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <data android:mimeType="text/plain" />\n            </intent-filter>\n            <intent-filter>\n                <action android:name="android.intent.action.VIEW" />\n                <category android:name="android.intent.category.DEFAULT" />\n                <category android:name="android.intent.category.BROWSABLE" />\n                <data android:scheme="http" />\n                <data android:scheme="https" />\n            </intent-filter>\n        </activity>\n        <activity android:name=".CrossAppBoostActivity" android:exported="false" />\n        <activity android:name=".NexusBrowserActivity" android:exported="true">
+        <activity android:name=".UniversalMediaDownloaderActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".CrossAppBoostActivity" android:exported="false" />\n        <activity android:name=".NexusBrowserActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
