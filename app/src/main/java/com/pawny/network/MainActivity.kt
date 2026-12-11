@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
 
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         header.addView(android.widget.ImageView(this).apply {
-            setImageResource(R.drawable.ic_pawny_icon_foreground)
+            setImageResource(R.drawable.ic_pawny_crowned_pawn)
             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
             contentDescription = "PAWNY crowned pawn emblem"
             background = shape(panel,18)
