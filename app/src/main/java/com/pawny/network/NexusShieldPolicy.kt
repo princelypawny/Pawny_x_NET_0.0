@@ -33,7 +33,16 @@ object NexusShieldPolicy {
         "richpush.co",
         "push-house.net",
         "pushwelcome.com",
-        "adf.ly"
+        "adf.ly",
+        "linkvertise.com",
+        "loot-link.com",
+        "lootlinks.co",
+        "work.ink",
+        "exe.io",
+        "ouo.io",
+        "shrinkme.io",
+        "cuty.io",
+        "fc.lc"
     )
 
     private val publicSuffixes = setOf(
