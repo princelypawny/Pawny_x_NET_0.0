@@ -9,6 +9,45 @@ object NexusDownloadStoragePolicy {
     private val videoExtensions = setOf("mp4", "m4v", "mov", "webm", "mkv", "3gp", "avi", "mpeg", "mpg")
     private val audioExtensions = setOf("mp3", "m4a", "aac", "ogg", "opus", "wav", "flac", "amr")
 
+    /** Resolve a useful filename before DownloadManager falls back to an unusable .bin name. */
+    fun filenameFor(url: String, contentDisposition: String?, mimeType: String?): String {
+        val dispositionName = contentDisposition
+            ?.let { Regex("""filename\*?\s*=\s*(?:UTF-8''|"?)([^";]+)""", RegexOption.IGNORE_CASE).find(it)?.groupValues?.getOrNull(1) }
+            ?.let { runCatching { java.net.URLDecoder.decode(it.trim().trim('"'), "UTF-8") }.getOrDefault(it.trim().trim('"')) }
+        val urlName = runCatching { URI(url).path.substringAfterLast('/') }.getOrNull()
+        val candidate = sequenceOf(dispositionName, urlName)
+            .filterNotNull().map { it.substringBefore('?').substringBefore('#').trim() }
+            .firstOrNull { it.isNotBlank() && it != "." && it != ".." }
+        val mime = mimeType?.substringBefore(';')?.trim()?.lowercase(Locale.US).orEmpty()
+        val mimeExtension = when (mime) {
+            "video/mp4" -> "mp4"
+            "video/webm" -> "webm"
+            "video/quicktime" -> "mov"
+            "audio/mpeg" -> "mp3"
+            "audio/mp4" -> "m4a"
+            "audio/aac" -> "aac"
+            "audio/ogg" -> "ogg"
+            "image/jpeg" -> "jpg"
+            "image/png" -> "png"
+            "image/webp" -> "webp"
+            "image/gif" -> "gif"
+            "application/pdf" -> "pdf"
+            else -> ""
+        }
+        val raw = candidate ?: "download"
+        val clean = raw.replace(Regex("[\\\\/:*?\"<>|\\\\p{Cntrl}]"), "_")
+            .trim().trim('.').take(120).ifBlank { "download" }
+        val ext = clean.substringAfterLast('.', "").lowercase(Locale.US)
+        val knownMediaExt = ext in imageExtensions || ext in videoExtensions || ext in audioExtensions
+        return when {
+            knownMediaExt -> clean
+            mimeExtension.isNotBlank() && (ext.isBlank() || ext == "bin" || ext == "download") ->
+                clean.substringBeforeLast('.', clean).take(110) + "." + mimeExtension
+            ext.isBlank() -> clean + if (mimeExtension.isNotBlank()) ".$mimeExtension" else ""
+            else -> clean
+        }
+    }
+
     fun directoryFor(url: String?, filename: String?, mimeType: String?): String {
         val mime = mimeType?.substringBefore(';')?.trim()?.lowercase(Locale.US).orEmpty()
         val knownExtensions = imageExtensions + videoExtensions + audioExtensions
