@@ -86,13 +86,13 @@ class PawnyBackdropView(context: Context) : View(context) {
             val drawW = art.width * scale
             val drawH = art.height * scale
             val dst = RectF((w - drawW) / 2f, (h - drawH) / 2f, (w + drawW) / 2f, (h + drawH) / 2f)
-            paint.alpha = if (light) 26 else 72
+            paint.alpha = if (light) 36 else 100
             canvas.drawBitmap(art, null, dst, paint)
             paint.alpha = 255
         }
         // Scrim keeps text readable while allowing the chess artwork to remain visible.
         paint.shader = null
-        paint.color = if (light) 0xBFF4F0FA.toInt() else 0xB8070412.toInt()
+        paint.color = if (light) 0xA6F4F0FA.toInt() else 0x9A070412.toInt()
         paint.style = Paint.Style.FILL
         canvas.drawRect(0f, 0f, w, h, paint)
 
@@ -102,21 +102,21 @@ class PawnyBackdropView(context: Context) : View(context) {
         paint.style = Paint.Style.FILL
         paint.shader = RadialGradient(
             violetX, h * 0.22f, w * 0.78f,
-            if (light) intArrayOf(0x287B55D6, 0x107B55D6, 0x007B55D6)
-            else intArrayOf(0x4C713BCB, 0x263B216F, 0x00100A22),
+            if (light) intArrayOf(0x3A7B55D6, 0x1A7B55D6, 0x007B55D6)
+            else intArrayOf(0x6A8B5AE8, 0x3A4C2B8C, 0x00100A22),
             null, Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, w, h, paint)
         paint.shader = RadialGradient(
             lavenderX, h * 0.76f, w * 0.70f,
-            if (light) intArrayOf(0x1C8B65C9, 0x0A8B65C9, 0x008B65C9)
-            else intArrayOf(0x3A8C61D6, 0x1A5B3A9A, 0x00080E1B),
+            if (light) intArrayOf(0x298B65C9, 0x138B65C9, 0x008B65C9)
+            else intArrayOf(0x528C61D6, 0x2A5B3A9A, 0x00080E1B),
             null, Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, w, h, paint)
         paint.shader = null
 
-        val alpha = if (light) 36 else 68
+        val alpha = if (light) 52 else 96
         paint.color = if (light) 0xFF7650B8.toInt() else 0xFFC6A7FF.toInt()
         paint.alpha = alpha
         paint.style = Paint.Style.STROKE
@@ -142,10 +142,10 @@ class PawnyBackdropView(context: Context) : View(context) {
             }
             paint.color = if (light) 0xFF8B6AD2.toInt() else 0xFFC6A7FF.toInt()
             paint.strokeWidth = resources.displayMetrics.density * (13f - layer * 3f)
-            paint.alpha = if (light) 9 + layer * 3 else 13 + layer * 4
+            paint.alpha = if (light) 15 + layer * 5 else 22 + layer * 7
             canvas.drawPath(path, paint)
             paint.strokeWidth = resources.displayMetrics.density * 1.15f
-            paint.alpha = if (light) 24 + layer * 5 else 35 + layer * 7
+            paint.alpha = if (light) 40 + layer * 8 else 58 + layer * 12
             canvas.drawPath(path, paint)
         }
         paint.style = Paint.Style.FILL
@@ -157,7 +157,7 @@ class PawnyBackdropView(context: Context) : View(context) {
             val offset = (phase * 0.08f + index * 0.13f) % 0.12f
             val x = w * point.first
             val y = h * point.second - h * offset
-            paint.alpha = if (light) 34 else 92
+            paint.alpha = if (light) 48 else 120
             canvas.drawCircle(x, y, resources.displayMetrics.density * (1.4f + index % 3), paint)
         }
         paint.alpha = 255
