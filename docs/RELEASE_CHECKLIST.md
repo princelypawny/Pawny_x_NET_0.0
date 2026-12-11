@@ -62,3 +62,7 @@
 - [ ] Duplicate active HTTPS URLs are not enqueued twice.
 - [ ] Active Download Manager items can be cancelled; failed items can still be retried.
 - [ ] Data Saver shortcut falls back gracefully on OEM Settings implementations.
+
+- [ ] HTTPS egress check displays the current route's public IP transiently and never stores it.
+- [ ] Manual reconnect is available only for PAWNY's own active WireGuard tunnel and reports failures clearly.
+- [ ] History scheduler runs only while MainActivity is started and is removed in onStop/onDestroy.
