@@ -54,6 +54,7 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
     private lateinit var updateEngine: Button
     private var activeWorkId: UUID? = null
     private var analysedUrl: String? = null
+    private var analysisGeneration: Long = 0L
     private var engineReady = false
     private val prefs by lazy { getSharedPreferences("pawny_universal_downloads", MODE_PRIVATE) }
 
@@ -109,7 +110,7 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
                 val current = UniversalMediaPolicy.normalizePublicUrl(s?.toString().orEmpty())
-                if (current != analysedUrl) { analysedUrl = null; download.isEnabled = false }
+                if (current != analysedUrl) { analysisGeneration++; analysedUrl = null; download.isEnabled = false }
             }
         })
         val qualityLabels = listOf("Best available", "1080p maximum", "720p maximum", "480p maximum", "Audio only · MP3")
@@ -193,7 +194,8 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
             details.text = "Enter a complete HTTP or HTTPS URL."
             return
         }
-        analysedUrl = normalized
+        val generation = ++analysisGeneration
+        analysedUrl = null
         download.isEnabled = false
         analyse.isEnabled = false
         details.text = "Inspecting public media formats from ${uri.host}…"
@@ -207,18 +209,20 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
                 val info = YoutubeDL.getInstance().getInfo(uri.toString())
                 val title = info.title?.takeIf { it.isNotBlank() } ?: uri.host.orEmpty()
                 runOnUiThread {
-                    if (UniversalMediaPolicy.normalizePublicUrl(link.text.toString()) == normalized) {
+                    if (generation == analysisGeneration && UniversalMediaPolicy.normalizePublicUrl(link.text.toString()) == normalized) {
                         details.text = "SOURCE: ${uri.host}\nTITLE: $title\n\nThe extractor found accessible media. Choose a quality and start the download."
                         analysedUrl = normalized
                         download.isEnabled = true
                     }
-                    analyse.isEnabled = true
+                    if (generation == analysisGeneration) analyse.isEnabled = true
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    details.text = "ANALYSIS FAILED\n${friendlyError(e)}\n\nIf the source requires sign-in, is private, DRM-protected, geo-restricted or unsupported, PAWNY will not bypass those restrictions."
-                    download.isEnabled = false
-                    analyse.isEnabled = true
+                    if (generation == analysisGeneration && UniversalMediaPolicy.normalizePublicUrl(link.text.toString()) == normalized) {
+                        details.text = "ANALYSIS FAILED\n${friendlyError(e)}\n\nIf the source requires sign-in, is private, DRM-protected, geo-restricted or unsupported, PAWNY will not bypass those restrictions."
+                        download.isEnabled = false
+                    }
+                    if (generation == analysisGeneration) analyse.isEnabled = true
                 }
             }
         }
@@ -365,8 +369,8 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
 
     private fun surface() = android.graphics.drawable.GradientDrawable(
         android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-        if (light) intArrayOf(0xC8FFFFFF.toInt(), 0xA8EDE8F8.toInt())
-        else intArrayOf(0xA92D1D43.toInt(), 0x85120D1D.toInt())
+        if (light) intArrayOf(0xE8FFFFFF.toInt(), 0xD9F7F3FF.toInt())
+        else intArrayOf(0xD43F2B5D.toInt(), 0xC51B1230.toInt())
     ).apply { cornerRadius = dp(22).toFloat(); setStroke(dp(1), if (light) 0x554E3B70 else 0x667E5BB5) }
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean) = TextView(this).apply {
@@ -378,9 +382,9 @@ class UniversalMediaDownloaderActivity : ComponentActivity() {
         text = label; textSize = 11f; isAllCaps = false; setTextColor(ink)
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-            if (color == accent) intArrayOf(0xFF9B6BE8.toInt(), 0xFF6038B4.toInt())
-            else if (light) intArrayOf(0xC8EDE7F7.toInt(), 0xA8DED4F0.toInt())
-            else intArrayOf(0xB94A326A.toInt(), 0x99251936.toInt())
+            if (color == accent) intArrayOf(0xA89B6BE8.toInt(), 0x876038B4.toInt())
+            else if (light) intArrayOf(0x88F4F0FC.toInt(), 0x70E5DDF5.toInt())
+            else intArrayOf(0x803D2A58.toInt(), 0x68170F28.toInt())
         ).apply { cornerRadius = dp(13).toFloat(); setStroke(dp(1), 0x557E5BB5) }
         stateListAnimator = null
         setOnClickListener { click() }
