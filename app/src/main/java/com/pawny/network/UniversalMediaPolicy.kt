@@ -16,6 +16,9 @@ object UniversalMediaPolicy {
         uri.toASCIIString()
     }.getOrNull()
 
+    /** A download is complete only when a real, non-empty output file exists. */
+    fun isUsableOutput(isFile: Boolean, byteCount: Long): Boolean = isFile && byteCount > 0L
+
     /** Quality indexes match the downloader spinner: best, 1080p, 720p, 480p, audio. */
     fun qualityOptions(index: Int): List<Pair<String, String?>> = when (index) {
         1 -> listOf("-f" to "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best", "--merge-output-format" to "mp4")
