@@ -257,6 +257,7 @@ class MainActivity : ComponentActivity() {
         intelligence.addView(section("NEXUS INTELLIGENCE","Adaptive guidance from measured connection quality"))
         intelligence.addView(txt("PAWNY reads TCP and UDP DNS response diagnostics. Autopilot automatically adapts Nexus Smart Browse caching when the connection is metered or unvalidated. It does not change carrier routing, boost signal or throttle other apps.",12f,muted,false))
         intelligence.addView(btn("Run Network Booster & Optimizer",accent) { runNetworkOptimizer() })
+        intelligence.addView(btn("Open Android Data Saver settings",panel) { openDataSaverSettings() })
         intelligence.addView(txt("The booster optimizes PAWNY's own browser data use, cache behaviour and tracker filtering using live network conditions. It cannot amplify radio signal, bypass carrier limits or speed up unrelated apps.",10f,muted,false))
         intelligence.addView(btn("Run Network Autopilot",accent) { showPolicy(NetworkIntent.AUTO) })
         val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -358,6 +359,15 @@ class MainActivity : ComponentActivity() {
         refreshDashboard()
     }
 
+
+
+    private fun openDataSaverSettings() {
+        runCatching { startActivity(Intent(Settings.ACTION_DATA_SAVER_SETTINGS)) }
+            .onFailure {
+                runCatching { startActivity(Intent(Settings.ACTION_DATA_USAGE_SETTINGS)) }
+                    .onFailure { show("Open Android Settings → Network & Internet → Data Saver. Availability depends on your device software.") }
+            }
+    }
 
     private fun permissionSummary(): String {
         val notifications = Build.VERSION.SDK_INT < 33 ||
