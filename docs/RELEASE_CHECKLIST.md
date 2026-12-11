@@ -8,12 +8,12 @@
 - [ ] Unit tests pass.
 - [ ] Debug APK assembles and verifies.
 - [ ] Signed release APK assembles using the existing user-owned keystore.
-- [ ] Both APKs report application ID `com.pawny.network`, version code `221`, version name `3.2.0`.
+- [ ] Both APKs report application ID `com.pawny.network`, version code `221`, version name `3.3.1`.
 - [ ] Release signature verifies and certificate SHA-256 fingerprint is recorded.
 - [ ] SHA-256 checksums are generated and published for both APKs.
 - [ ] No credentials, private VPN profiles or keystore material appear in source or artifacts.
 
-## 3.2.0 downloader and visual acceptance
+## 3.3.1 downloader and visual acceptance
 - [ ] yt-dlp stable update succeeds on a normal network; installed version is re-read and displayed after update.
 - [ ] Simulated/transient updater failure leaves the existing extractor usable and reports failure without claiming an update.
 - [ ] TikTok links that require curl-cffi are identified as an Android runtime limitation, not reported as a successful extraction.
