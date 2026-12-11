@@ -218,6 +218,9 @@ class MainActivity : ComponentActivity() {
             bottomMargin = dp(8)
         })
 
+        vpn.addView(btn("Check active VPN egress",panel) { checkVpnEgress() })
+        vpn.addView(btn("Reconnect PAWNY WireGuard",panel) { reconnectWireGuard() })
+
         val game = card(boostGroup)
         game.addView(section("GAMING MODE","Session controls for your game"))
         game.addView(txt("No signal boost or lower-ping guarantee is claimed.",12f,muted,false))
@@ -695,6 +698,53 @@ class MainActivity : ComponentActivity() {
         vpnToggle.isChecked = checked
         syncingVpnToggle = false
     }
+
+    private fun checkVpnEgress() = worker.execute {
+        show("Checking current default-route HTTPS egress. The public IP is displayed only and is not saved.")
+        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val caps = cm.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+        val vpnTransport = caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+        val result = runCatching {
+            val connection = java.net.URL("https://api.ipify.org").openConnection() as javax.net.ssl.HttpsURLConnection
+            connection.connectTimeout = 6000
+            connection.readTimeout = 6000
+            connection.requestMethod = "GET"
+            connection.useCaches = false
+            try {
+                val ip = connection.inputStream.bufferedReader().use { it.readText().trim() }
+                require(Regex("^[0-9a-fA-F:.]{3,45}$").matches(ip)) { "Unexpected public-IP response" }
+                ip
+            } finally { connection.disconnect() }
+        }
+        show(result.fold(
+            { ip -> "VPN EGRESS CHECK\\nAndroid VPN transport: " + if (vpnTransport) "detected" else "not detected" +
+                "\\nCurrent public egress IP: " + ip +
+                "\\n\\nThis confirms HTTPS egress through the device's current default route. It does not prove DNS or IPv6 leak protection, remote peer handshake age, or VPN ownership." },
+            { error -> "VPN egress check failed: " + (error.message ?: error.javaClass.simpleName) +
+                "\\nCheck the connection and retry. No public IP was stored." }
+        ))
+    }
+
+    private fun reconnectWireGuard() = worker.execute {
+        val consent = VpnService.prepare(this)
+        if (consent != null) {
+            show("Android VPN permission is not active. Turn on PAWNY WireGuard first and approve Android's VPN prompt.")
+            return@execute
+        }
+        val result = runCatching {
+            check(vault.exists()) { "Import a WireGuard profile first." }
+            check(engine.state() == Tunnel.State.UP) { "PAWNY WireGuard is not currently active. Connect it before using reconnect." }
+            engine.disconnect()
+            Thread.sleep(500L)
+            engine.connect(vault.read())
+            check(engine.state() == Tunnel.State.UP) { "WireGuard backend did not return to UP state." }
+            "PAWNY WireGuard reconnect command completed. Now run the VPN egress check; interface UP alone is not proof of peer health."
+        }
+        show(result.getOrElse { "Reconnect failed: " + (it.message ?: it.javaClass.simpleName) })
+        setVpnToggle(result.isSuccess)
+        showVpnState()
+    }
+
     private fun showVpnState() = runOnUiThread {
         vpnStatus.text = runCatching {
             if (vault.exists()) "SELECTED  •  ${vault.selectedName()}  •  ${vault.names().size} saved profile(s)  •  encrypted locally"
