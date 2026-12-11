@@ -27,7 +27,11 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import java.util.UUID
 
 /**
  * Multi-site public-media downloader powered by yt-dlp.
@@ -35,7 +39,6 @@ import java.util.concurrent.atomic.AtomicBoolean
  */
 class UniversalMediaDownloaderActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
-    private val cancelled = AtomicBoolean(false)
     private lateinit var link: EditText
     private lateinit var details: TextView
     private lateinit var progress: ProgressBar
@@ -43,7 +46,7 @@ class UniversalMediaDownloaderActivity : Activity() {
     private lateinit var analyse: Button
     private lateinit var download: Button
     private lateinit var cancel: Button
-    private var activeProcessId: String? = null
+    private var activeWorkId: UUID? = null
     private var analysedUrl: String? = null
     private var engineReady = false
     private val prefs by lazy { getSharedPreferences("pawny_universal_downloads", MODE_PRIVATE) }
@@ -198,88 +201,52 @@ class UniversalMediaDownloaderActivity : Activity() {
     private fun startDownload() {
         val url = analysedUrl ?: link.text.toString().trim()
         if (url.isBlank()) return
-        if (!engineReady) {
-            details.text = "The media engine is still starting. Try again in a moment."
-            return
-        }
-        val choice = quality.selectedItemPosition
-        val outputDir = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: filesDir, "pawny_engine").apply { mkdirs() }
-        val request = YoutubeDLRequest(url)
-        request.addOption("--newline")
-        request.addOption("--no-warnings")
-        request.addOption("--no-part")
-        request.addOption("--yes-playlist")
-        request.addOption("--retries", "5")
-        request.addOption("--fragment-retries", "5")
-        request.addOption("--socket-timeout", "20")
-        request.addOption("--concurrent-fragments", "4")
-        request.addOption("-o", File(outputDir, "%(title).160B [%(id)s].%(ext)s").absolutePath)
-        when (choice) {
-            1 -> { request.addOption("-f", "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best"); request.addOption("--merge-output-format", "mp4") }
-            2 -> { request.addOption("-f", "bestvideo[height<=720]+bestaudio/best[height<=720]/best"); request.addOption("--merge-output-format", "mp4") }
-            3 -> { request.addOption("-f", "bestvideo[height<=480]+bestaudio/best[height<=480]/best"); request.addOption("--merge-output-format", "mp4") }
-            4 -> { request.addOption("-f", "bestaudio/best"); request.addOption("-x"); request.addOption("--audio-format", "mp3") }
-            else -> { request.addOption("-f", "bestvideo+bestaudio/best"); request.addOption("--merge-output-format", "mp4") }
-        }
-        cancelled.set(false)
-        val processId = "pawny-${System.currentTimeMillis()}"
-        activeProcessId = processId
+        val request = OneTimeWorkRequestBuilder<UniversalMediaDownloadWorker>()
+            .setInputData(workDataOf(
+                UniversalMediaDownloadWorker.KEY_URL to url,
+                UniversalMediaDownloadWorker.KEY_QUALITY to quality.selectedItemPosition
+            ))
+            .addTag(UniversalMediaDownloadWorker.TAG)
+            .build()
+        activeWorkId = request.id
         setBusy(true)
-        details.text = "Queued • preparing media download…"
-        worker.execute {
-            val before = outputDir.listFiles()?.map { it.absolutePath }?.toSet().orEmpty()
-            try {
-                YoutubeDL.getInstance().execute(request, processId) { percent, eta, line ->
-                    runOnUiThread {
-                        progress.progress = percent.toInt().coerceIn(0, 100)
-                        details.text = "DOWNLOADING • ${percent.toInt().coerceIn(0, 100)}%\nETA: ${eta.coerceAtLeast(0)} sec\nSource: ${Uri.parse(url).host}"
-                    }
+        details.text = "Queued in Android's persistent download worker. You can leave this screen while the notification tracks progress."
+        WorkManager.getInstance(applicationContext).enqueue(request)
+        WorkManager.getInstance(this).getWorkInfoByIdLiveData(request.id).observe(this) { info ->
+            if (info == null || isFinishing || isDestroyed) return@observe
+            when (info.state) {
+                WorkInfo.State.ENQUEUED -> details.text = "QUEUED • waiting for the download worker."
+                WorkInfo.State.RUNNING -> {
+                    val value = info.progress.getInt("progress", 0)
+                    progress.progress = value
+                    details.text = "DOWNLOADING • $value%\nThe download continues through Android WorkManager if you leave this screen."
                 }
-                val created = outputDir.listFiles()?.filter { it.isFile && it.absolutePath !in before }?.sortedByDescending { it.lastModified() }.orEmpty()
-                val published = created.mapNotNull { publishToDownloads(it) }
-                val names = if (published.isEmpty()) created.map { it.name } else published
-                val summary = if (names.isEmpty()) "Download completed; output file could not be located for indexing."
-                    else "COMPLETE\n" + names.joinToString("\n") + "\n\nSaved in Downloads/PAWNY X NETWORK where Android MediaStore is available."
-                saveHistory("✓ ${Uri.parse(url).host} • ${names.size} file(s)")
-                runOnUiThread { details.text = summary; setBusy(false); progress.progress = 100 }
-            } catch (e: Exception) {
-                val message = if (cancelled.get()) "Download cancelled." else "DOWNLOAD FAILED\n${friendlyError(e)}"
-                saveHistory((if (cancelled.get()) "Cancelled • " else "Failed • ") + Uri.parse(url).host)
-                runOnUiThread { details.text = message; setBusy(false) }
-            } finally {
-                activeProcessId = null
+                WorkInfo.State.SUCCEEDED -> {
+                    val summary = info.outputData.getString("summary") ?: "Download complete."
+                    details.text = summary
+                    saveHistory("✓ $summary")
+                    setBusy(false)
+                    progress.progress = 100
+                }
+                WorkInfo.State.FAILED -> {
+                    val error = info.outputData.getString("error") ?: "The media job failed."
+                    details.text = "DOWNLOAD FAILED\n$error"
+                    saveHistory("Failed • ${Uri.parse(url).host} • $error")
+                    setBusy(false)
+                }
+                WorkInfo.State.CANCELLED -> {
+                    details.text = "Download cancelled."
+                    saveHistory("Cancelled • ${Uri.parse(url).host}")
+                    setBusy(false)
+                }
+                WorkInfo.State.BLOCKED -> details.text = "Download queued behind another PAWNY media job."
             }
         }
     }
 
-    private fun publishToDownloads(source: File): String? {
-        if (android.os.Build.VERSION.SDK_INT < 29) return source.name
-        val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(source.extension.lowercase(Locale.US))
-            ?: "application/octet-stream"
-        val values = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, source.name)
-            put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/PAWNY X NETWORK")
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
-        val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return null
-        try {
-            contentResolver.openOutputStream(uri)?.use { output ->
-                FileInputStream(source).use { input -> input.copyTo(output) }
-            } ?: throw IOException("Unable to open Downloads destination")
-            contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
-            source.delete()
-            return source.name
-        } catch (e: Exception) {
-            contentResolver.delete(uri, null, null)
-            throw e
-        }
-    }
-
     private fun cancelDownload() {
-        cancelled.set(true)
-        activeProcessId?.let { id -> runCatching { YoutubeDL.getInstance().destroyProcessById(id) } }
-        details.text = "Cancellation requested…"
+        activeWorkId?.let { WorkManager.getInstance(applicationContext).cancelWorkById(it) }
+        details.text = "Cancellation requested. Android will stop the active media job."
     }
 
     private fun setBusy(busy: Boolean) = runOnUiThread {
@@ -346,7 +313,6 @@ class UniversalMediaDownloaderActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
-        if (activeProcessId != null) cancelDownload()
         worker.shutdown()
         super.onDestroy()
     }
