@@ -16,8 +16,16 @@ object UniversalMediaPolicy {
         uri.toASCIIString()
     }.getOrNull()
 
-    /** A download is complete only when a real, non-empty output file exists. */
-    fun isUsableOutput(isFile: Boolean, byteCount: Long): Boolean = isFile && byteCount > 0L
+    /** A download is complete only when a non-empty media file exists (not a thumbnail/sidecar). */
+    fun isUsableOutput(fileName: String, isFile: Boolean, byteCount: Long): Boolean {
+        val extension = fileName.substringAfterLast('.', "").lowercase(Locale.US)
+        return isFile && byteCount > 0L && extension in MEDIA_OUTPUT_EXTENSIONS
+    }
+
+    private val MEDIA_OUTPUT_EXTENSIONS = setOf(
+        "mp4", "m4v", "mkv", "webm", "mov", "avi", "flv", "mpeg", "mpg", "3gp", "ts",
+        "mp3", "m4a", "aac", "opus", "ogg", "oga", "wav", "flac", "aiff", "wma"
+    )
 
     /** Quality indexes match the downloader spinner: best, 1080p, 720p, 480p, audio. */
     fun qualityOptions(index: Int): List<Pair<String, String?>> = when (index) {
